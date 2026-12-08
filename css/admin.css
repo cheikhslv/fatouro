@@ -171,3 +171,48 @@ label.check input { width: 18px; height: 18px; accent-color: var(--gold); }
   .toolbar h1 { font-size: 28px; }
   .filters input { max-width: none; }
 }
+
+/* ===================================================================
+   TÉLÉPHONE uniquement (rien ne change sur ordinateur)
+=================================================================== */
+@media (max-width: 760px) {
+  input, select { font-size: 16px; } /* évite le zoom automatique de l'iPhone */
+
+  /* Barre du haut : boutons sur une ligne qui défile */
+  .bar { padding: 10px 12px; gap: 10px; }
+  .bar__brand { font-size: 17px; flex: none; }
+  .bar__brand img { width: 30px; height: 30px; }
+  .bar__right { overflow-x: auto; scrollbar-width: none; gap: 6px; }
+  .bar__right::-webkit-scrollbar { display: none; }
+  .bar__right .btn { white-space: nowrap; flex: none; }
+  .sections { padding: 10px 12px 0; }
+  .section-tab { padding: 10px 12px; font-size: 14px; }
+
+  .wrap { padding: 18px 12px 60px; }
+  .toolbar { flex-wrap: wrap; }
+  .toolbar .btn--gold { width: 100%; }
+  .tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { white-space: nowrap; }
+
+  .item__actions .btn { flex: 1; }
+  .order { grid-template-columns: 52px 1fr; }
+  .order .item__thumb { width: 52px; height: 65px; }
+  .order select { width: 100%; }
+
+  /* Formulaire d'article en plein écran */
+  .editor { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border-radius: 0; border: 0; }
+  .editor form { max-height: 100%; height: 100%; }
+  .editor__body { padding: 16px 12px; gap: 18px; flex: 1; }
+  .editor__head, .editor__foot { padding: 12px; }
+  .editor__head h2 { font-size: 22px; }
+  .editor__foot { flex-wrap: wrap; }
+  .editor__foot .msg { width: 100%; }
+  .editor__foot .btn { flex: 1; }
+  .photos__grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .photo__tools button { padding: 8px 0; }
+  .editor--small { height: auto; max-height: 100%; }
+  .admins__row { flex-direction: column; }
+
+  .login__box { padding: 26px 18px; }
+}

@@ -494,3 +494,105 @@ a { color: inherit; text-decoration: none; }
 }
 .admin-card a { background: var(--gold); color: #10100e; }
 .admin-card button { border-color: rgba(201,139,106,.6); color: #c98b6a; }
+
+/* ===================================================================
+   TÉLÉPHONE — affichage compact et lisible
+=================================================================== */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+@media (max-width: 820px) {
+  /* Bannières moins hautes */
+  .hero { height: 72vh; height: 72svh; min-height: 440px; max-height: 640px; }
+  .hero__title { font-size: clamp(32px, 8.5vw, 44px); }
+  .hero__sub { font-size: 15px; line-height: 1.7; margin: 16px 0 26px; }
+  .hero__actions .btn { padding: 14px 24px; }
+  .page-hero { height: 42vh; height: 42svh; min-height: 280px; max-height: 380px; }
+  .page-hero__inner { padding-bottom: 36px; }
+  .page-hero__title { font-size: clamp(34px, 9vw, 48px); }
+  .page-hero__sub { font-size: 14px; margin-top: 10px; }
+
+  /* Titres de sections plus compacts */
+  .section { padding: 56px 0; }
+  .section-head { margin-bottom: 28px; gap: 12px; }
+  .section-head__title, .news-head h2 { font-size: clamp(28px, 7vw, 36px); }
+  .news-head { margin-bottom: 28px; }
+  .eyebrow { font-size: 11px; letter-spacing: .26em; margin-bottom: 10px; }
+
+  /* Cartes Femmes / Hommes / Enfants : en bandeau, pas en pleine page */
+  .cat-grid { gap: 12px; }
+  .cat-card { aspect-ratio: 16 / 9; }
+  .cat-card__label { left: 18px; bottom: 16px; }
+  .cat-card__label h3 { font-size: 24px; margin-bottom: 2px; }
+
+  /* Sections « La maison » et contact */
+  .story__media { aspect-ratio: 4 / 3; margin-top: 40px; }
+  .story__body { padding: 32px 0 56px; }
+  .story__body p { font-size: 15px; line-height: 1.75; }
+  .contact__body { padding: 40px 0 48px; }
+  .contact__media { margin-bottom: 0; }
+  .contact__actions { gap: 10px; margin-top: 28px; }
+  .contact__actions .btn { flex: 1 1 100%; justify-content: center; padding: 14px 20px; }
+  .info-row__value { font-size: 16px; }
+  .footer__top { padding: 44px 0 28px; gap: 28px; }
+  .footer__cols { gap: 36px; }
+}
+
+@media (max-width: 560px) {
+  .container { padding-inline: 16px; }
+
+  /* 2 articles par ligne au lieu d'un seul (plus de « trop gros ») */
+  .product-grid { grid-template-columns: repeat(2, 1fr); gap: 22px 12px; }
+  .product__name { font-size: 16px; line-height: 1.25; margin: 10px 0 4px; }
+  .product__meta { font-size: 11px; letter-spacing: .08em; }
+  .product__stock { font-size: 11px; }
+  .product__order { font-size: 10px; letter-spacing: .12em; margin-top: 8px; }
+  .product__badge { top: 8px; left: 8px; font-size: 9px; padding: 4px 8px; }
+  .product__count { top: 8px; right: 8px; font-size: 10px; padding: 3px 7px; }
+  .product__placeholder { font-size: 44px; }
+  .product__swatches { gap: 5px; margin-top: 8px; }
+  .product__swatch { width: 12px; height: 12px; }
+  .catalogue__note { margin-top: 28px; font-size: 14px; }
+
+  .btn { padding: 14px 22px; font-size: 12px; letter-spacing: .12em; }
+  .fab-whatsapp { width: 50px; height: 50px; right: 14px; bottom: 14px; }
+}
+
+/* Fiche article sur téléphone : plein écran, photo limitée, infos visibles */
+@media (max-width: 720px) {
+  .modal__box {
+    left: 0; top: 0; transform: none; width: 100%; height: 100%; max-height: none;
+    border-radius: 0; border: 0; animation: none;
+  }
+  .modal__close { position: fixed; top: 10px; right: 10px; }
+  .modal__gallery { padding: 0; }
+  .modal__stage { aspect-ratio: auto; height: 52vh; height: 52svh; border-radius: 0; }
+  .modal__thumbs { padding: 0 16px; gap: 8px; }
+  .modal__thumb { width: 52px; height: 62px; }
+  .modal__info { padding: 18px 16px 32px !important; }
+  .modal__name { font-size: 26px; margin-bottom: 6px; }
+  .modal__price { font-size: 18px; }
+  .modal__stock { margin-bottom: 18px; }
+  .modal__colors { margin-bottom: 18px; }
+  .swatch { padding: 6px 12px 6px 7px; font-size: 13px; }
+  .checkout__row { flex-direction: column; gap: 12px; }
+  .pay__methods { gap: 8px; }
+}
+
+/* Champs à 16px minimum : évite le zoom automatique de l'iPhone */
+@media (max-width: 820px) {
+  input, select, textarea, .checkout input { font-size: 16px !important; }
+}
+
+/* Barre admin sur téléphone : une seule ligne qui défile */
+@media (max-width: 820px) {
+  .admin-bar { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; padding: 8px 12px; gap: 14px; font-size: 12px; scrollbar-width: none; }
+  .admin-bar::-webkit-scrollbar { display: none; }
+  .admin-bar__links { flex-wrap: nowrap; }
+  .admin-bar__btn { padding: 6px 10px; font-size: 11px; }
+  .img-edit button { padding: 8px 12px; font-size: 12px; }
+  .img-edit__label { font-size: 10px; }
+  .admin-add { padding: 12px; margin-bottom: 20px; }
+  .admin-add .btn { width: 100%; justify-content: center; }
+  .admin-card { gap: 6px; margin-top: 8px; }
+  .admin-card a, .admin-card button { padding: 7px 4px; font-size: 11px; }
+}

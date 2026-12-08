@@ -55,3 +55,18 @@
 @media (max-width: 820px) {
   .account__grid { grid-template-columns: 1fr; }
 }
+
+/* TÉLÉPHONE uniquement (rien ne change sur ordinateur) */
+@media (max-width: 820px) {
+  .account__title { font-size: clamp(28px, 8vw, 38px); }
+  .account__intro { font-size: 14px; margin-bottom: 22px; }
+  .account__head { margin-bottom: 22px; }
+  .account__actions { width: 100%; }
+  .account__actions .btn { flex: 1; justify-content: center; }
+  .account__card { padding: 18px 14px; }
+  .account__card h2 { font-size: 22px; }
+  .account__form input { font-size: 16px; }
+  .order { grid-template-columns: 48px 1fr; }
+  .order__img { width: 48px; height: 60px; }
+  .order__status { grid-column: 2; justify-self: start; }
+}
