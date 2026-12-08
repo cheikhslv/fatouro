@@ -613,3 +613,18 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 img[data-img] { transition: opacity .3s ease; }
 .img-wait img[data-img] { opacity: 0; animation: imgSecours 0s 4s forwards; } /* secours : visibles après 4 s quoi qu'il arrive */
 @keyframes imgSecours { to { opacity: 1; } }
+
+/* Admin : recadrer une image du site (glisser la photo) */
+.img-crop {
+  position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+  padding: 18px; cursor: grab; touch-action: none; user-select: none; outline: 2px solid var(--gold); outline-offset: -8px;
+}
+.img-crop.is-drag { cursor: grabbing; }
+.img-crop.is-busy { pointer-events: none; opacity: .6; }
+.img-crop__hint { background: rgba(0,0,0,.72); color: var(--cream); font-size: 13px; line-height: 1.4; text-align: center; padding: 7px 12px; border-radius: 5px; pointer-events: none; max-width: 90%; }
+.img-crop__btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.img-crop button {
+  font-family: var(--sans); font-size: 13px; font-weight: 500; cursor: pointer; border-radius: 6px; padding: 10px 16px;
+  background: rgba(0,0,0,.75); color: var(--cream); border: 1px solid rgba(244,239,230,.4);
+}
+.img-crop button[data-a="ok"] { background: var(--gold); color: #10100e; border-color: var(--gold); }

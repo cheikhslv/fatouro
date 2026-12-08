@@ -9,7 +9,7 @@
   if (!sb) return;
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let IMAGES = {};    // cle -> chemin actuel (images personnalisées)
+  let IMAGES = {};    // cle -> { chemin, position } (images personnalisées ou recadrées)
   let edition = false;
 
   // Réduit la photo avant l'envoi (max 2000 px, JPEG)
@@ -35,9 +35,9 @@
   }
 
   async function chargerImages() {
-    const { data } = await sb.from("site_images").select("cle, chemin");
+    const { data } = await sb.from("site_images").select("*");
     IMAGES = {};
-    (data || []).forEach((r) => (IMAGES[r.cle] = r.chemin));
+    (data || []).forEach((r) => (IMAGES[r.cle] = r));
   }
 
   /* ---------- Barre admin ---------- */
@@ -80,6 +80,7 @@
     const btn = document.getElementById("adminEditBtn");
     if (btn) btn.textContent = on ? "✓ Terminer" : "📷 Modifier les images";
     document.querySelectorAll(".img-edit").forEach((el) => el.remove());
+    document.querySelectorAll(".img-crop").forEach((el) => el.remove());
     if (on) document.querySelectorAll("img[data-img]").forEach(ajouterOutils);
   }
 
@@ -90,6 +91,7 @@
     box.innerHTML = `
       <span class="img-edit__label">${esc(img.dataset.imgLabel || cle)}</span>
       <button type="button" data-a="changer">📷 Changer l'image</button>
+      <button type="button" data-a="recadrer">✥ Recadrer</button>
       ${IMAGES[cle] ? `<button type="button" data-a="origine">↺ Image d'origine</button>` : ""}
       <input type="file" accept="image/*" hidden />`;
     // Empêche le clic d'ouvrir le lien de la carte (ex : carte « Femmes »)
@@ -98,6 +100,7 @@
     box.querySelector('[data-a="changer"]').addEventListener("click", () => input.click());
     input.addEventListener("click", (e) => e.stopPropagation());
     input.addEventListener("change", () => input.files[0] && remplacer(img, input.files[0], box));
+    box.querySelector('[data-a="recadrer"]').addEventListener("click", () => recadrer(img, box));
     const orig = box.querySelector('[data-a="origine"]');
     if (orig) orig.addEventListener("click", () => retablir(img, box));
     img.parentElement.appendChild(box);
@@ -111,11 +114,14 @@
       const chemin = `site/${cle}-${Date.now()}.jpg`;
       const up = await sb.storage.from(DB.bucket).upload(chemin, blob, { contentType: "image/jpeg" });
       if (up.error) throw up.error;
-      const { error } = await sb.from("site_images").upsert({ cle, chemin, updated_at: new Date().toISOString() });
+      const ligne = { cle, chemin, updated_at: new Date().toISOString() };
+      if (IMAGES[cle] && IMAGES[cle].position) ligne.position = null; // nouvelle photo -> cadrage remis au centre
+      const { error } = await sb.from("site_images").upsert(ligne);
       if (error) { await sb.storage.from(DB.bucket).remove([chemin]); throw error; }
-      const ancien = IMAGES[cle];
+      const ancien = IMAGES[cle] && IMAGES[cle].chemin;
       if (ancien && !/^https?:/i.test(ancien)) await sb.storage.from(DB.bucket).remove([ancien]);
-      IMAGES[cle] = chemin;
+      IMAGES[cle] = { cle, chemin, position: null };
+      img.style.objectPosition = "";
       try { localStorage.removeItem("fatouro_images_site"); } catch (e) {}
       if (!img.dataset.imgDefaut) img.dataset.imgDefaut = img.getAttribute("src");
       img.src = urlPhoto(chemin);
@@ -128,17 +134,101 @@
 
   async function retablir(img, box) {
     const cle = img.dataset.img;
-    if (!confirm("Remettre l'image d'origine à cet endroit ?")) return;
+    if (!confirm("Remettre l'image d'origine (et son cadrage d'origine) à cet endroit ?")) return;
     box.classList.add("is-busy");
     const { error } = await sb.from("site_images").delete().eq("cle", cle);
     if (error) { toast("Échec : " + error.message, true); return basculerEdition(true); }
-    const ancien = IMAGES[cle];
+    const ancien = IMAGES[cle] && IMAGES[cle].chemin;
     if (ancien && !/^https?:/i.test(ancien)) await sb.storage.from(DB.bucket).remove([ancien]);
     delete IMAGES[cle];
+    img.style.objectPosition = "";
     try { localStorage.removeItem("fatouro_images_site"); } catch (e) {}
     if (img.dataset.imgDefaut) img.src = img.dataset.imgDefaut;
     toast("Image d'origine rétablie.");
     basculerEdition(true);
+  }
+
+  /* ---------- Recadrer : on fait glisser la photo dans son cadre ---------- */
+  function lirePosition(img) {
+    const v = (img.style.objectPosition || getComputedStyle(img).objectPosition || "").split(/\s+/);
+    const pct = (t) => (t && t.endsWith("%") ? parseFloat(t) : 50);
+    return [pct(v[0]), pct(v[1])];
+  }
+
+  // Combien la photo dépasse du cadre (en pixels) : c'est la marge dans laquelle on peut la déplacer.
+  function debord(img) {
+    const r = img.getBoundingClientRect();
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    if (!nw || !nh) return { ox: 0, oy: 0 };
+    const k = Math.max(r.width / nw, r.height / nh);
+    return { ox: nw * k - r.width, oy: nh * k - r.height };
+  }
+
+  function recadrer(img, box) {
+    box.remove();
+    const cle = img.dataset.img;
+    const avant = img.style.objectPosition;
+    let [x, y] = lirePosition(img);
+    const { ox, oy } = debord(img);
+    const sens = ox > 1 && oy > 1 ? "dans tous les sens" : ox > 1 ? "vers la gauche ou la droite" : oy > 1 ? "vers le haut ou le bas" : "";
+    const zone = document.createElement("div");
+    zone.className = "img-crop";
+    zone.innerHTML = `
+      <span class="img-crop__hint">${sens
+        ? `✥ Fais glisser la photo ${sens} pour choisir la partie visible`
+        : "Cette photo a déjà la forme du cadre : il n'y a rien à recadrer."}</span>
+      <div class="img-crop__btns">
+        <button type="button" data-a="ok">✓ Enregistrer</button>
+        <button type="button" data-a="centre">Centrer</button>
+        <button type="button" data-a="annuler">Annuler</button>
+      </div>`;
+    const appliquer = () => (img.style.objectPosition = `${x.toFixed(1)}% ${y.toFixed(1)}%`);
+    const borne = (v) => Math.min(100, Math.max(0, v));
+    let depart = null;
+    zone.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); });
+    zone.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;
+      e.preventDefault();
+      zone.setPointerCapture(e.pointerId);
+      const d = debord(img);
+      depart = { px: e.clientX, py: e.clientY, x, y, ox: d.ox, oy: d.oy };
+      zone.classList.add("is-drag");
+    });
+    zone.addEventListener("pointermove", (e) => {
+      if (!depart) return;
+      // On « tire » la photo : glisser vers la droite montre davantage la partie gauche.
+      if (depart.ox > 1) x = borne(depart.x - ((e.clientX - depart.px) / depart.ox) * 100);
+      if (depart.oy > 1) y = borne(depart.y - ((e.clientY - depart.py) / depart.oy) * 100);
+      appliquer();
+    });
+    const fin = () => { depart = null; zone.classList.remove("is-drag"); };
+    zone.addEventListener("pointerup", fin);
+    zone.addEventListener("pointercancel", fin);
+
+    zone.querySelector('[data-a="centre"]').addEventListener("click", () => { x = 50; y = 50; appliquer(); });
+    zone.querySelector('[data-a="annuler"]').addEventListener("click", () => {
+      img.style.objectPosition = avant;
+      basculerEdition(true);
+    });
+    zone.querySelector('[data-a="ok"]').addEventListener("click", async () => {
+      zone.classList.add("is-busy");
+      const position = `${Math.round(x)}% ${Math.round(y)}%`;
+      const ligne = IMAGES[cle] || { cle, chemin: null };
+      const { error } = await sb.from("site_images").upsert({ cle, chemin: ligne.chemin, position, updated_at: new Date().toISOString() });
+      if (error) {
+        img.style.objectPosition = avant;
+        const manque = /position|null value|chemin/i.test(error.message || "");
+        toast(manque
+          ? "Recadrage impossible : relance d'abord le fichier supabase/schema.sql dans Supabase (SQL Editor → Run)."
+          : "Échec : " + error.message, true);
+        return basculerEdition(true);
+      }
+      IMAGES[cle] = { ...ligne, cle, position };
+      try { localStorage.removeItem("fatouro_images_site"); } catch (e) {}
+      toast("Cadrage enregistré ✓ (visible par tous les visiteurs)");
+      basculerEdition(true);
+    });
+    img.parentElement.appendChild(zone);
   }
 
   /* ---------- Articles : ajouter / modifier / supprimer depuis les pages ---------- */

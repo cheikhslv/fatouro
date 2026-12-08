@@ -144,12 +144,13 @@ const CLE_IMAGES = "fatouro_images_site";
 
 function poserImagesSite(liste) {
   const parCle = {};
-  (liste || []).forEach((r) => (parCle[r.cle] = r.chemin));
+  (liste || []).forEach((r) => (parCle[r.cle] = r));
   document.querySelectorAll("img[data-img]").forEach((img) => {
     if (!img.dataset.imgDefaut) img.dataset.imgDefaut = img.getAttribute("src");
-    const chemin = parCle[img.dataset.img];
-    const voulu = chemin ? urlPhoto(chemin) : img.dataset.imgDefaut;
+    const r = parCle[img.dataset.img] || {};
+    const voulu = r.chemin ? urlPhoto(r.chemin) : img.dataset.imgDefaut;
     if (img.getAttribute("src") !== voulu) img.src = voulu;
+    img.style.objectPosition = r.position || ""; // cadrage choisi par l'admin
   });
 }
 
@@ -168,7 +169,7 @@ async function appliquerImagesSite() {
   else setTimeout(montrerImagesSite, 3000); // réseau trop lent : on montre quand même
   // 2. Liste à jour depuis la base (si l'admin a changé une image entre-temps)
   try {
-    const res = await fetch(`${DB.url}/rest/v1/site_images?select=cle,chemin`, { headers: { apikey: DB.anonKey }, cache: "no-store" });
+    const res = await fetch(`${DB.url}/rest/v1/site_images?select=*`, { headers: { apikey: DB.anonKey }, cache: "no-store" });
     if (!res.ok) return montrerImagesSite();
     const liste = await res.json();
     try { localStorage.setItem(CLE_IMAGES, JSON.stringify(liste)); } catch (e) {}

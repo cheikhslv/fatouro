@@ -186,6 +186,9 @@ create table if not exists public.site_images (
   chemin      text not null,
   updated_at  timestamptz not null default now()
 );
+-- Cadrage choisi par l'admin (ex : « 50% 30% ») ; chemin vide = image d'origine recadrée.
+alter table public.site_images add column if not exists position text;
+alter table public.site_images alter column chemin drop not null;
 alter table public.site_images enable row level security;
 
 drop policy if exists "site_images: lecture publique" on public.site_images;
