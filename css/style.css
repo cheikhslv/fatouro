@@ -608,3 +608,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   /* Boutons de la page Compte : même police que le reste du site */
   .account__form .btn, .checkout .btn, .pay .btn, .pay__back { font-family: var(--sans); }
 }
+
+/* Images du site : invisibles le temps de savoir quelle photo afficher (évite de voir l'ancienne) */
+img[data-img] { transition: opacity .3s ease; }
+.img-wait img[data-img] { opacity: 0; animation: imgSecours 0s 4s forwards; } /* secours : visibles après 4 s quoi qu'il arrive */
+@keyframes imgSecours { to { opacity: 1; } }

@@ -137,21 +137,46 @@ function depuisBase(r) {
 }
 
 // Images du site personnalisées par l'admin (bannières, cartes…) : remplace les images par défaut.
+// Pour éviter de voir l'ancienne photo une seconde : les images [data-img] restent invisibles
+// (classe « img-wait » posée dans le <head>) jusqu'à ce qu'on sache quelle photo afficher.
+// La liste est gardée en mémoire sur le téléphone/ordi : les pages suivantes s'affichent tout de suite.
+const CLE_IMAGES = "fatouro_images_site";
+
+function poserImagesSite(liste) {
+  const parCle = {};
+  (liste || []).forEach((r) => (parCle[r.cle] = r.chemin));
+  document.querySelectorAll("img[data-img]").forEach((img) => {
+    if (!img.dataset.imgDefaut) img.dataset.imgDefaut = img.getAttribute("src");
+    const chemin = parCle[img.dataset.img];
+    const voulu = chemin ? urlPhoto(chemin) : img.dataset.imgDefaut;
+    if (img.getAttribute("src") !== voulu) img.src = voulu;
+  });
+}
+
+function montrerImagesSite() {
+  document.documentElement.classList.remove("img-wait");
+}
+
 async function appliquerImagesSite() {
-  if (typeof DB === "undefined" || !DB.url || !DB.anonKey) return;
-  if (!document.querySelector("[data-img]")) return;
+  if (typeof DB === "undefined" || !DB.url || !DB.anonKey || !document.querySelector("[data-img]")) {
+    return montrerImagesSite();
+  }
+  // 1. Liste mémorisée -> affichage immédiat
+  let memo = null;
+  try { memo = JSON.parse(localStorage.getItem(CLE_IMAGES) || "null"); } catch (e) {}
+  if (Array.isArray(memo)) { poserImagesSite(memo); montrerImagesSite(); }
+  else setTimeout(montrerImagesSite, 3000); // réseau trop lent : on montre quand même
+  // 2. Liste à jour depuis la base (si l'admin a changé une image entre-temps)
   try {
     const res = await fetch(`${DB.url}/rest/v1/site_images?select=cle,chemin`, { headers: { apikey: DB.anonKey }, cache: "no-store" });
-    if (!res.ok) return;
-    (await res.json()).forEach((r) =>
-      document.querySelectorAll(`[data-img="${r.cle}"]`).forEach((img) => {
-        if (!img.dataset.imgDefaut) img.dataset.imgDefaut = img.getAttribute("src");
-        img.src = urlPhoto(r.chemin);
-      })
-    );
+    if (!res.ok) return montrerImagesSite();
+    const liste = await res.json();
+    try { localStorage.setItem(CLE_IMAGES, JSON.stringify(liste)); } catch (e) {}
+    poserImagesSite(liste);
   } catch (e) {
     console.warn("Fatouro : images du site non chargées.", e);
   }
+  montrerImagesSite();
 }
 
 async function chargerArticles() {

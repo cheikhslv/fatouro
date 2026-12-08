@@ -116,6 +116,7 @@
       const ancien = IMAGES[cle];
       if (ancien && !/^https?:/i.test(ancien)) await sb.storage.from(DB.bucket).remove([ancien]);
       IMAGES[cle] = chemin;
+      try { localStorage.removeItem("fatouro_images_site"); } catch (e) {}
       if (!img.dataset.imgDefaut) img.dataset.imgDefaut = img.getAttribute("src");
       img.src = urlPhoto(chemin);
       toast("Image remplacée ✓ (visible par tous les visiteurs)");
@@ -134,6 +135,7 @@
     const ancien = IMAGES[cle];
     if (ancien && !/^https?:/i.test(ancien)) await sb.storage.from(DB.bucket).remove([ancien]);
     delete IMAGES[cle];
+    try { localStorage.removeItem("fatouro_images_site"); } catch (e) {}
     if (img.dataset.imgDefaut) img.src = img.dataset.imgDefaut;
     toast("Image d'origine rétablie.");
     basculerEdition(true);
