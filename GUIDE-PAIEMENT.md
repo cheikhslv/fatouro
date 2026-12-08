@@ -1,11 +1,10 @@
 # 💳 Le paiement sur le site Fatouro
 
 ## Comment ça se passe pour le client
-1. Il ouvre un article → **Payer** → remplit ses informations (prénom, nom, email, téléphone).
-   *S'il a un compte client, c'est déjà rempli.*
+1. Il ouvre un article → **Payer** (aucun formulaire à remplir).
 2. Il choisit **Wave** ou **Orange Money** et paie.
 3. Il clique **« J'ai payé — envoyer ma capture sur WhatsApp »** : WhatsApp s'ouvre vers le numéro
-   de la boutique avec un message déjà écrit (article, couleur, prix, nom, téléphone).
+   de la boutique avec un message déjà écrit (article, couleur, prix ; + son nom s'il a un compte client).
    Il joint la **capture d'écran de son paiement** et envoie.
 
 ## Ce que fait la boutique

@@ -91,7 +91,7 @@ Les changements apparaissent **immédiatement** sur le site (recharge la page).
 - Les clients **peuvent acheter sans compte**, comme avant.
 - S'ils le souhaitent, ils créent un compte sur **`compte.html`** (bouton 👤 **Compte** en haut du site)
   avec leur **email** + mot de passe. Avantages pour eux :
-  - formulaire de paiement **rempli automatiquement** (nom, email, téléphone),
+  - leur nom et leur téléphone sont joints automatiquement à la commande,
   - **historique de leurs commandes** avec le statut (en attente, payée, livrée, annulée).
 - Un compte client **n'a aucun droit admin** : il ne peut ni voir ni modifier les articles des autres.
 

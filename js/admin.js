@@ -276,7 +276,7 @@ function rendreCommandes() {
             ${c.paiement ? `<span>${esc(c.paiement)}</span>` : ""}
             <span>${c.client_id ? "👤 Client avec compte" : "Sans compte"}</span>
           </div>
-          <p class="order__client">${esc(c.client_nom || "")}
+          <p class="order__client">${esc(c.client_nom || "Client sans compte (voir WhatsApp)")}
             ${c.client_tel ? ` · ${wa ? `<a href="${wa}" target="_blank" rel="noopener">${esc(c.client_tel)}</a>` : esc(c.client_tel)}` : ""}
             ${c.client_email ? ` · <a href="mailto:${esc(c.client_email)}">${esc(c.client_email)}</a>` : ""}</p>
         </div>

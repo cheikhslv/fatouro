@@ -342,18 +342,6 @@ function creerModal() {
           <button class="btn btn--gold" id="modalPay" data-fr="Payer" data-en="Pay">Payer</button>
           <a class="btn btn--ghost" id="modalOrder" href="#" target="_blank" rel="noopener"></a>
         </div>
-        <form class="checkout" id="orderForm" hidden>
-          <p class="pay__title" data-fr="Vos informations" data-en="Your details">Vos informations</p>
-          <p class="checkout__account" id="checkoutAccount"></p>
-          <div class="checkout__row">
-            <input name="prenom" required autocomplete="given-name" data-fr-ph="Prénom" data-en-ph="First name" placeholder="Prénom" />
-            <input name="nom" required autocomplete="family-name" data-fr-ph="Nom" data-en-ph="Last name" placeholder="Nom" />
-          </div>
-          <input name="email" type="email" required autocomplete="email" placeholder="Email" />
-          <input name="tel" required inputmode="tel" autocomplete="tel" data-fr-ph="Téléphone" data-en-ph="Phone" placeholder="Téléphone" />
-          <button type="submit" class="btn btn--gold" data-fr="Continuer vers le paiement" data-en="Continue to payment">Continuer vers le paiement</button>
-          <button type="button" class="pay__back" id="formBack" data-fr="← Retour" data-en="← Back">← Retour</button>
-        </form>
         <div class="pay" id="payPanel" hidden>
           <p class="pay__title" data-fr="Choisir le mode de paiement" data-en="Choose a payment method">Choisir le mode de paiement</p>
           <div class="pay__methods">
@@ -377,9 +365,7 @@ function creerModal() {
   document.getElementById("modalPrev").addEventListener("click", () => changerImage(-1));
   document.getElementById("modalNext").addEventListener("click", () => changerImage(1));
   document.getElementById("modalPay").addEventListener("click", ouvrirPaiement);
-  document.getElementById("orderForm").addEventListener("submit", soumettreFormulaire);
-  document.getElementById("formBack").addEventListener("click", fermerPaiement);
-  document.getElementById("payBack").addEventListener("click", retourFormulaire);
+  document.getElementById("payBack").addEventListener("click", fermerPaiement);
   document.getElementById("payWave").addEventListener("click", payerWave);
   document.getElementById("payOrange").addEventListener("click", payerOrange);
   document.addEventListener("keydown", (e) => {
@@ -520,71 +506,26 @@ function fermerModal() {
   document.body.style.overflow = "";
 }
 
-/* ----- Paiement : formulaire -> choix Wave/Orange -> capture envoyée sur WhatsApp ----- */
+/* ----- Paiement : choix Wave/Orange -> capture envoyée sur WhatsApp ----- */
 
-// Clic sur « Payer » : on affiche le formulaire d'infos client
+// Clic sur « Payer » : on affiche directement le choix du mode de paiement
 function ouvrirPaiement() {
-  document.getElementById("modalActions").hidden = true;
-  document.getElementById("payPanel").hidden = true;
-  document.getElementById("payDetails").innerHTML = "";
-  document.getElementById("orderForm").hidden = false;
-  preRemplirFormulaire();
-  traduire();
-}
-
-// Compte client (facultatif) : pré-remplit le formulaire si le client est connecté.
-function preRemplirFormulaire() {
-  const f = document.getElementById("orderForm");
-  const info = document.getElementById("checkoutAccount");
-  const en = LANG === "en";
+  // Client connecté (facultatif) : ses infos accompagnent la commande
   const c = CLIENT;
-  if (c) {
-    const prof = c.profil || {};
-    const val = { prenom: prof.prenom, nom: prof.nom, email: prof.email || c.user.email, tel: prof.telephone };
-    Object.entries(val).forEach(([k, v]) => { if (v && f[k] && !f[k].value) f[k].value = v; });
-    info.innerHTML = en
-      ? `Signed in as <strong>${echapper(prof.prenom || c.user.email)}</strong>, this order will be saved in <a href="compte.html">your account</a>.`
-      : `Connecté(e) : <strong>${echapper(prof.prenom || c.user.email)}</strong>. Cette commande sera enregistrée dans <a href="compte.html">votre compte</a>.`;
-  } else {
-    info.innerHTML = en
-      ? `No account needed. <a href="compte.html">Sign in</a> (optional) to fill this in automatically.`
-      : `Pas besoin de compte. <a href="compte.html">Se connecter</a> (facultatif) pour remplir automatiquement.`;
-  }
-}
-
-// Validation du formulaire -> choix du mode de paiement (Wave / Orange Money)
-function soumettreFormulaire(e) {
-  e.preventDefault();
-  const f = e.target;
-  modalEtat.buyer = {
-    prenom: f.prenom.value.trim(),
-    nom: f.nom.value.trim(),
-    email: f.email.value.trim(),
-    tel: f.tel.value.trim(),
-  };
-  f.hidden = true;
-  const titre = document.querySelector("#payPanel .pay__title");
-  const methodes = document.querySelector("#payPanel .pay__methods");
-  if (titre) titre.style.display = "";
-  if (methodes) methodes.style.display = "";
+  const prof = (c && c.profil) || {};
+  modalEtat.buyer = c
+    ? { prenom: prof.prenom || "", nom: prof.nom || "", email: prof.email || c.user.email || "", tel: prof.telephone || "" }
+    : {};
+  document.getElementById("modalActions").hidden = true;
   document.getElementById("payDetails").innerHTML = "";
   document.getElementById("payPanel").hidden = false;
   traduire();
 }
 
-// Retour : du choix de paiement vers le formulaire
-function retourFormulaire() {
-  document.getElementById("payPanel").hidden = true;
-  document.getElementById("payDetails").innerHTML = "";
-  document.getElementById("orderForm").hidden = false;
-}
-
-// Réinitialise tout (à l'ouverture de la fiche, ou « Retour » depuis le formulaire)
+// Réinitialise tout (à l'ouverture de la fiche, ou « Retour » depuis le paiement)
 function fermerPaiement() {
-  ["payPanel", "orderForm"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.hidden = true;
-  });
+  const panel = document.getElementById("payPanel");
+  if (panel) panel.hidden = true;
   const actions = document.getElementById("modalActions");
   if (actions) actions.hidden = false;
   const d = document.getElementById("payDetails");
@@ -605,7 +546,7 @@ async function enregistrerCommande(methode) {
     categorie: p.cat || null,
     prix: p.prixNum || null,
     photo: (p.images && p.images[0]) || null,
-    client_nom: `${b.prenom || ""} ${b.nom || ""}`.trim(),
+    client_nom: `${b.prenom || ""} ${b.nom || ""}`.trim() || null,
     client_email: b.email || null,
     client_tel: b.tel || null,
     paiement: methode,
@@ -643,9 +584,8 @@ function lienCaptureWhatsApp(methode) {
   const lignes = [
     `Bonjour Fatouro, j'ai payé le modèle « ${p.nom} »${coul}${prix ? " (" + prix + ")" : ""} par ${methode}.`,
     "Voici ma capture de paiement 👇",
-    "",
-    `Nom : ${nomClient}`,
   ];
+  if (nomClient) lignes.push("", `Nom : ${nomClient}`);
   if (b.tel) lignes.push(`Téléphone : ${b.tel}`);
   return lienWhatsApp(lignes.join("\n"));
 }
