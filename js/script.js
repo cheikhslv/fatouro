@@ -130,7 +130,11 @@ function depuisBase(r) {
     categorie: categorieNormale(r.categorie),
     prix: r.prix == null ? "" : String(r.prix),
     stock: r.stock == null ? "" : String(r.stock),
-    images: (r.photos || []).map(urlPhoto).filter(Boolean),
+    ...(() => {
+      // Photos + cadrage choisi par l'admin (« chemin#x,y,zoom »)
+      const ph = (r.photos || []).map(separerPhoto).filter((x) => x.chemin);
+      return { images: ph.map((x) => urlPhoto(x.chemin)), cadres: ph.map((x) => x.cadre) };
+    })(),
     couleurs: (r.couleurs || []).join(", "),
     nouveaute: !!r.nouveaute,
   };
@@ -150,7 +154,7 @@ function poserImagesSite(liste) {
     const r = parCle[img.dataset.img] || {};
     const voulu = r.chemin ? urlPhoto(r.chemin) : img.dataset.imgDefaut;
     if (img.getAttribute("src") !== voulu) img.src = voulu;
-    img.style.objectPosition = r.position || ""; // cadrage choisi par l'admin
+    appliquerCadre(img, lireCadre(r.position)); // cadrage / zoom choisi par l'admin
   });
 }
 
@@ -292,11 +296,12 @@ function carteProduit(p, i) {
     stock: isNaN(stockNum) ? null : stockNum,
     prixNum: prixNum ? parseInt(prixNum, 10) : null,
     images,
+    cadres: Array.isArray(p.cadres) ? p.cadres : [],
     couleurs,
   }) - 1;
 
   const visuel = images.length
-    ? `<img src="${images[0]}" alt="${nom}" loading="lazy" />`
+    ? `<img src="${images[0]}" alt="${nom}" loading="lazy"${styleCadre((p.cadres || [])[0])} />`
     : `<div class="product__placeholder">F</div>`;
   const badge = epuise ? `<span class="product__badge" data-fr="Épuisé" data-en="Sold out">Épuisé</span>` : "";
   const multi = images.length > 1 ? `<span class="product__count">📷 ${images.length}</span>` : "";
@@ -511,7 +516,7 @@ function ouvrirModal(p) {
   thumbs.innerHTML =
     modalEtat.images.length > 1
       ? modalEtat.images
-          .map((src, k) => `<button class="modal__thumb" data-k="${k}"><img src="${src}" alt="" /></button>`)
+          .map((src, k) => `<button class="modal__thumb" data-k="${k}"><img src="${src}" alt=""${styleCadre((p.cadres || [])[k])} /></button>`)
           .join("")
       : "";
   thumbs.querySelectorAll(".modal__thumb").forEach((t) =>

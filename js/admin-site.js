@@ -80,7 +80,6 @@
     const btn = document.getElementById("adminEditBtn");
     if (btn) btn.textContent = on ? "✓ Terminer" : "📷 Modifier les images";
     document.querySelectorAll(".img-edit").forEach((el) => el.remove());
-    document.querySelectorAll(".img-crop").forEach((el) => el.remove());
     if (on) document.querySelectorAll("img[data-img]").forEach(ajouterOutils);
   }
 
@@ -148,87 +147,58 @@
     basculerEdition(true);
   }
 
-  /* ---------- Recadrer : on fait glisser la photo dans son cadre ---------- */
-  function lirePosition(img) {
-    const v = (img.style.objectPosition || getComputedStyle(img).objectPosition || "").split(/\s+/);
-    const pct = (t) => (t && t.endsWith("%") ? parseFloat(t) : 50);
-    return [pct(v[0]), pct(v[1])];
-  }
-
-  // Combien la photo dépasse du cadre (en pixels) : c'est la marge dans laquelle on peut la déplacer.
-  function debord(img) {
-    const r = img.getBoundingClientRect();
-    const nw = img.naturalWidth, nh = img.naturalHeight;
-    if (!nw || !nh) return { ox: 0, oy: 0 };
-    const k = Math.max(r.width / nw, r.height / nh);
-    return { ox: nw * k - r.width, oy: nh * k - r.height };
-  }
-
-  function recadrer(img, box) {
+  /* ---------- Recadrer / zoomer une image du site ---------- */
+  async function recadrer(img, box) {
+    if (typeof Cadrage === "undefined") return toast("Outil de recadrage non chargé : recharge la page (Ctrl+F5).", true);
     box.remove();
+    document.body.classList.add("admin-cropping");
     const cle = img.dataset.img;
-    const avant = img.style.objectPosition;
-    let [x, y] = lirePosition(img);
-    const { ox, oy } = debord(img);
-    const sens = ox > 1 && oy > 1 ? "dans tous les sens" : ox > 1 ? "vers la gauche ou la droite" : oy > 1 ? "vers le haut ou le bas" : "";
-    const zone = document.createElement("div");
-    zone.className = "img-crop";
-    zone.innerHTML = `
-      <span class="img-crop__hint">${sens
-        ? `✥ Fais glisser la photo ${sens} pour choisir la partie visible`
-        : "Cette photo a déjà la forme du cadre : il n'y a rien à recadrer."}</span>
-      <div class="img-crop__btns">
-        <button type="button" data-a="ok">✓ Enregistrer</button>
-        <button type="button" data-a="centre">Centrer</button>
-        <button type="button" data-a="annuler">Annuler</button>
-      </div>`;
-    const appliquer = () => (img.style.objectPosition = `${x.toFixed(1)}% ${y.toFixed(1)}%`);
-    const borne = (v) => Math.min(100, Math.max(0, v));
-    let depart = null;
-    zone.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); });
-    zone.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button")) return;
-      e.preventDefault();
-      zone.setPointerCapture(e.pointerId);
-      const d = debord(img);
-      depart = { px: e.clientX, py: e.clientY, x, y, ox: d.ox, oy: d.oy };
-      zone.classList.add("is-drag");
-    });
-    zone.addEventListener("pointermove", (e) => {
-      if (!depart) return;
-      // On « tire » la photo : glisser vers la droite montre davantage la partie gauche.
-      if (depart.ox > 1) x = borne(depart.x - ((e.clientX - depart.px) / depart.ox) * 100);
-      if (depart.oy > 1) y = borne(depart.y - ((e.clientY - depart.py) / depart.oy) * 100);
-      appliquer();
-    });
-    const fin = () => { depart = null; zone.classList.remove("is-drag"); };
-    zone.addEventListener("pointerup", fin);
-    zone.addEventListener("pointercancel", fin);
+    const ligne = IMAGES[cle] || { cle, chemin: null };
+    const res = await Cadrage.ouvrir(img, { cadre: lireCadre(ligne.position) });
+    document.body.classList.remove("admin-cropping");
+    if (!res) return basculerEdition(true);
+    const position = estCadreNeutre(res) ? null : `${res.x}% ${res.y}% ${res.z}`;
+    const { error } = await sb.from("site_images").upsert({ cle, chemin: ligne.chemin, position, updated_at: new Date().toISOString() });
+    if (error) {
+      appliquerCadre(img, lireCadre(ligne.position));
+      const manque = /position|null value|chemin/i.test(error.message || "");
+      toast(manque
+        ? "Recadrage impossible : relance d'abord le fichier supabase/schema.sql dans Supabase (SQL Editor → Run)."
+        : "Échec : " + error.message, true);
+      return basculerEdition(true);
+    }
+    IMAGES[cle] = { ...ligne, cle, position };
+    try { localStorage.removeItem("fatouro_images_site"); } catch (e) {}
+    toast("Cadrage enregistré ✓ (visible par tous les visiteurs)");
+    basculerEdition(true);
+  }
 
-    zone.querySelector('[data-a="centre"]').addEventListener("click", () => { x = 50; y = 50; appliquer(); });
-    zone.querySelector('[data-a="annuler"]').addEventListener("click", () => {
-      img.style.objectPosition = avant;
-      basculerEdition(true);
-    });
-    zone.querySelector('[data-a="ok"]').addEventListener("click", async () => {
-      zone.classList.add("is-busy");
-      const position = `${Math.round(x)}% ${Math.round(y)}%`;
-      const ligne = IMAGES[cle] || { cle, chemin: null };
-      const { error } = await sb.from("site_images").upsert({ cle, chemin: ligne.chemin, position, updated_at: new Date().toISOString() });
-      if (error) {
-        img.style.objectPosition = avant;
-        const manque = /position|null value|chemin/i.test(error.message || "");
-        toast(manque
-          ? "Recadrage impossible : relance d'abord le fichier supabase/schema.sql dans Supabase (SQL Editor → Run)."
-          : "Échec : " + error.message, true);
-        return basculerEdition(true);
-      }
-      IMAGES[cle] = { ...ligne, cle, position };
-      try { localStorage.removeItem("fatouro_images_site"); } catch (e) {}
-      toast("Cadrage enregistré ✓ (visible par tous les visiteurs)");
-      basculerEdition(true);
-    });
-    img.parentElement.appendChild(zone);
+  /* ---------- Recadrer / zoomer la photo principale d'un article (sur la carte) ---------- */
+  async function recadrerArticle(p, card) {
+    if (typeof Cadrage === "undefined") return toast("Outil de recadrage non chargé : recharge la page (Ctrl+F5).", true);
+    const img = card.querySelector(".product__frame img");
+    if (!img) return toast("Cet article n'a pas de photo.", true);
+    card.classList.add("is-cropping");
+    document.body.classList.add("admin-cropping");
+    const res = await Cadrage.ouvrir(img, { cadre: p.cadres && p.cadres[0] });
+    card.classList.remove("is-cropping");
+    document.body.classList.remove("admin-cropping");
+    if (!res) return;
+    const { data: ligne, error: e1 } = await sb.from("articles").select("photos").eq("id", p.id).maybeSingle();
+    if (e1 || !ligne || !(ligne.photos || []).length) {
+      appliquerCadre(img, p.cadres && p.cadres[0]);
+      return toast("Échec : " + ((e1 && e1.message) || "article introuvable"), true);
+    }
+    const photos = [...ligne.photos];
+    photos[0] = joindrePhoto(separerPhoto(photos[0]).chemin, res);
+    const { error } = await sb.from("articles").update({ photos }).eq("id", p.id);
+    if (error) {
+      appliquerCadre(img, p.cadres && p.cadres[0]);
+      return toast("Échec : " + error.message, true);
+    }
+    p.cadres = [...(p.cadres || [])];
+    p.cadres[0] = estCadreNeutre(res) ? null : res;
+    toast("Cadrage enregistré ✓");
   }
 
   /* ---------- Articles : ajouter / modifier / supprimer depuis les pages ---------- */
@@ -264,10 +234,13 @@
       box.className = "admin-card";
       box.innerHTML = `
         <a href="admin.html?modifier=${encodeURIComponent(p.id)}&retour=${PAGE}">✏ Modifier</a>
-        <button type="button">🗑 Supprimer</button>`;
+        ${p.images && p.images.length ? `<button type="button" data-a="cadrer" title="Recadrer / zoomer la photo">✥ Cadrer</button>` : ""}
+        <button type="button" data-a="suppr" title="Supprimer l'article">🗑 Supprimer</button>`;
       box.addEventListener("click", (e) => e.stopPropagation()); // n'ouvre pas la fiche produit
       box.addEventListener("keydown", (e) => e.stopPropagation());
-      box.querySelector("button").addEventListener("click", () => supprimerArticle(p, card));
+      box.querySelector('[data-a="suppr"]').addEventListener("click", () => supprimerArticle(p, card));
+      const bc = box.querySelector('[data-a="cadrer"]');
+      if (bc) bc.addEventListener("click", () => recadrerArticle(p, card));
       card.appendChild(box);
     });
   }
@@ -277,7 +250,7 @@
     const { data: ligne } = await sb.from("articles").select("photos").eq("id", p.id).maybeSingle();
     const { error } = await sb.from("articles").delete().eq("id", p.id);
     if (error) return toast("Échec : " + error.message, true);
-    const chemins = ((ligne && ligne.photos) || []).filter((c) => !/^https?:/i.test(c));
+    const chemins = ((ligne && ligne.photos) || []).map((c) => separerPhoto(c).chemin).filter((c) => c && !/^https?:/i.test(c));
     if (chemins.length) await sb.storage.from(DB.bucket).remove(chemins);
     card.remove();
     toast("Article supprimé.");

@@ -383,7 +383,7 @@ async function supprimerArticle(a) {
   if (!confirm(`Supprimer définitivement « ${a.nom} » et ses ${(a.photos || []).length} photo(s) ?`)) return;
   const { error } = await sb.from("articles").delete().eq("id", a.id);
   if (error) return toast(messageErreur(error), true);
-  const chemins = (a.photos || []).filter((p) => !/^https?:/i.test(p));
+  const chemins = (a.photos || []).map((p) => separerPhoto(p).chemin).filter((p) => p && !/^https?:/i.test(p));
   if (chemins.length) await sb.storage.from(DB.bucket).remove(chemins);
   toast("Article supprimé.");
   await chargerArticles();
@@ -421,7 +421,7 @@ $("annulerBtn").addEventListener("click", fermerEditeur);
 function ouvrirEditeur(a) {
   const f = $("articleForm");
   f.reset();
-  EDIT = { id: a ? a.id : null, photos: (a ? a.photos || [] : []).map((path) => ({ path })), aSupprimer: [], remplaceIndex: -1 };
+  EDIT = { id: a ? a.id : null, photos: (a ? a.photos || [] : []).map((v) => { const x = separerPhoto(v); return { path: x.chemin, cadre: x.cadre }; }), aSupprimer: [], remplaceIndex: -1 };
   $("editeurTitre").textContent = a ? "Modifier l'article" : "Nouvel article";
   $("editeurMsg").textContent = "";
   $("editeurMsg").className = "msg";
@@ -448,11 +448,13 @@ function rendrePhotos() {
   if (!n) { g.innerHTML = `<div class="photos__empty">Aucune photo. Le site affichera un « F » élégant.</div>`; return; }
   g.innerHTML = EDIT.photos.map((p, i) => `
     <div class="photo">
-      <img src="${esc(p.preview || urlPhoto(p.path))}" alt="" />
+      <img src="${esc(p.preview || urlPhoto(p.path))}" alt=""${styleCadre(p.cadre)} />
       ${i === 0 ? `<span class="photo__main">Principale</span>` : ""}
       ${p.file ? `<span class="photo__new">Nouvelle</span>` : ""}
+      ${estCadreNeutre(p.cadre) ? "" : `<span class="photo__crop">✥ Recadrée</span>`}
       <div class="photo__tools">
         <button type="button" data-ph="gauche" data-i="${i}" title="Déplacer avant" ${i === 0 ? "disabled" : ""}>←</button>
+        <button type="button" data-ph="cadrer" data-i="${i}" title="Recadrer / zoomer cette photo">✥</button>
         <button type="button" data-ph="remplacer" data-i="${i}" title="Remplacer cette photo">⟳</button>
         <button type="button" class="del" data-ph="suppr" data-i="${i}" title="Supprimer cette photo">🗑</button>
         <button type="button" data-ph="droite" data-i="${i}" title="Déplacer après" ${i === n - 1 ? "disabled" : ""}>→</button>
@@ -475,10 +477,33 @@ $("photosGrid").addEventListener("click", (e) => {
   if (b.dataset.ph === "droite" && i < ph.length - 1) [ph[i + 1], ph[i]] = [ph[i], ph[i + 1]];
   if (b.dataset.ph === "suppr") retirerPhoto(i);
   if (b.dataset.ph === "remplacer") { EDIT.remplaceIndex = i; $("remplacePhoto").click(); return; }
+  if (b.dataset.ph === "cadrer") { cadrerPhoto(i); return; }
   rendrePhotos();
 });
 
-const nouvellePhoto = (file) => ({ file, preview: URL.createObjectURL(file) });
+const nouvellePhoto = (file) => ({ file, preview: URL.createObjectURL(file), cadre: null });
+
+// Recadrer / zoomer une photo : aperçu au format des cartes du site (4:5)
+async function cadrerPhoto(i) {
+  const p = EDIT.photos[i];
+  if (!p || typeof Cadrage === "undefined") return;
+  const dlg = document.createElement("dialog");
+  dlg.className = "cadrage";
+  dlg.innerHTML = `
+    <h3 class="cadrage__titre">Recadrer la photo ${i + 1}${i === 0 ? " (principale)" : ""}</h3>
+    <p class="cadrage__aide">Aperçu tel qu'il s'affichera sur la carte de l'article.</p>
+    <div class="cadrage__cadre"><img alt="" /></div>
+    <div class="cadrage__barre"></div>`;
+  document.body.appendChild(dlg);
+  const img = dlg.querySelector("img");
+  img.src = p.preview || urlPhoto(p.path);
+  dlg.addEventListener("cancel", (e) => e.preventDefault()); // Échap est géré par l'outil
+  dlg.showModal();
+  const res = await Cadrage.ouvrir(img, { cadre: p.cadre, barre: dlg.querySelector(".cadrage__barre") });
+  dlg.close();
+  dlg.remove();
+  if (res) { p.cadre = estCadreNeutre(res) ? null : res; rendrePhotos(); }
+}
 
 $("ajoutPhotos").addEventListener("change", (e) => {
   [...e.target.files].filter((f) => f.type.startsWith("image/")).forEach((f) => EDIT.photos.push(nouvellePhoto(f)));
@@ -527,7 +552,7 @@ $("articleForm").addEventListener("submit", async (e) => {
     const nbNouvelles = EDIT.photos.filter((p) => p.file).length;
     let k = 0;
     for (const p of EDIT.photos) {
-      if (p.path) { chemins.push(p.path); continue; }
+      if (p.path) { chemins.push(joindrePhoto(p.path, p.cadre)); continue; }
       k++;
       msg.className = "msg ok";
       msg.textContent = `Envoi de la photo ${k}/${nbNouvelles}…`;
@@ -537,7 +562,7 @@ $("articleForm").addEventListener("submit", async (e) => {
       const { error } = await sb.storage.from(DB.bucket).upload(chemin, blob, { contentType: blob.type || p.file.type, upsert: false });
       if (error) throw error;
       envoyes.push(chemin);
-      chemins.push(chemin);
+      chemins.push(joindrePhoto(chemin, p.cadre));
     }
     ligne.photos = chemins;
 
