@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Espace admin — FATOURO</title>
+  <link rel="icon" href="assets/logo.jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/admin.css?v=2" />
+</head>
+<body>
+
+  <!-- ===================== CONNEXION ===================== -->
+  <main class="login" id="vueLogin" hidden>
+    <form class="login__box" id="loginForm">
+      <img src="assets/logo.jpeg" alt="Fatouro" class="login__logo" />
+      <h1>Espace admin</h1>
+      <label>Email ou nom d'utilisateur
+        <input name="email" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ex : FATOURO" />
+      </label>
+      <label>Mot de passe
+        <input type="password" name="password" required autocomplete="current-password" />
+      </label>
+      <button type="submit" class="btn btn--gold" id="loginBtn">Se connecter</button>
+      <p class="msg" id="loginMsg"></p>
+      <button type="button" class="link" id="versInscription">Pas encore de compte ? Créer un compte</button>
+    </form>
+  </main>
+
+  <!-- ===================== CRÉATION DE COMPTE ===================== -->
+  <main class="login" id="vueInscription" hidden>
+    <form class="login__box" id="signupForm">
+      <img src="assets/logo.jpeg" alt="Fatouro" class="login__logo" />
+      <h1 id="signupTitre">Créer un compte</h1>
+      <p class="hint" id="signupInfo"></p>
+      <label>Email ou nom d'utilisateur
+        <input name="email" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ex : FATOURO" />
+      </label>
+      <label>Mot de passe <small>(8 caractères minimum)</small>
+        <input type="password" name="password" required minlength="8" autocomplete="new-password" />
+      </label>
+      <label>Confirmer le mot de passe
+        <input type="password" name="password2" required minlength="8" autocomplete="new-password" />
+      </label>
+      <button type="submit" class="btn btn--gold" id="signupBtn">Créer le compte</button>
+      <p class="msg" id="signupMsg"></p>
+      <button type="button" class="link" id="versConnexion">J'ai déjà un compte · Se connecter</button>
+    </form>
+  </main>
+
+  <!-- ===================== MESSAGE (config / accès refusé) ===================== -->
+  <main class="login" id="vueInfo" hidden>
+    <div class="login__box">
+      <img src="assets/logo.jpeg" alt="Fatouro" class="login__logo" />
+      <p id="infoMsg"></p>
+      <button class="btn btn--ghost" id="infoLogout" hidden>Se déconnecter</button>
+    </div>
+  </main>
+
+  <!-- ===================== TABLEAU DE BORD ===================== -->
+  <div id="vueApp" hidden>
+    <header class="bar">
+      <a href="index.html" class="bar__brand"><img src="assets/logo.jpeg" alt="" /> Fatouro · Admin</a>
+      <div class="bar__right">
+        <span class="bar__user" id="userEmail"></span>
+        <button class="btn btn--ghost btn--sm" id="adminsBtn">Admins</button>
+        <a href="index.html?edit" class="btn btn--ghost btn--sm">📷 Images du site</a>
+        <a href="index.html" class="btn btn--ghost btn--sm">Voir le site</a>
+        <button class="btn btn--ghost btn--sm" id="logoutBtn">Déconnexion</button>
+      </div>
+    </header>
+
+    <nav class="sections">
+      <button class="section-tab is-active" data-section="articles">Articles</button>
+      <button class="section-tab" data-section="commandes">Commandes <span class="pill" id="pillCommandes" hidden></span></button>
+    </nav>
+
+    <main class="wrap" id="sectionArticles">
+      <div class="toolbar">
+        <h1>Articles <span class="count" id="compteur"></span></h1>
+        <button class="btn btn--gold" id="nouveauBtn">+ Nouvel article</button>
+      </div>
+
+      <div class="filters">
+        <div class="tabs" id="filtreCat">
+          <button class="tab is-active" data-cat="">Tous</button>
+          <button class="tab" data-cat="Femmes">Femmes</button>
+          <button class="tab" data-cat="Hommes">Hommes</button>
+          <button class="tab" data-cat="Enfants">Enfants</button>
+        </div>
+        <input type="search" id="recherche" placeholder="Rechercher un article…" />
+      </div>
+
+      <div class="list" id="liste"><p class="empty">Chargement…</p></div>
+    </main>
+
+    <main class="wrap" id="sectionCommandes" hidden>
+      <div class="toolbar">
+        <h1>Commandes <span class="count" id="compteurCommandes"></span></h1>
+        <button class="btn btn--ghost btn--sm" id="rafraichirCommandes">↻ Actualiser</button>
+      </div>
+      <div class="filters">
+        <div class="tabs" id="filtreStatut">
+          <button class="tab is-active" data-statut="">Toutes</button>
+          <button class="tab" data-statut="en attente">En attente</button>
+          <button class="tab" data-statut="payée">Payées</button>
+          <button class="tab" data-statut="livrée">Livrées</button>
+          <button class="tab" data-statut="annulée">Annulées</button>
+        </div>
+      </div>
+      <p class="hint" style="margin-bottom:14px">« En attente » = le client dit avoir payé : vérifie dans ton appli Wave / Orange Money, puis passe la commande en « Payée ».</p>
+      <div class="list" id="listeCommandes"><p class="empty">Chargement…</p></div>
+    </main>
+  </div>
+
+  <!-- ===================== FORMULAIRE ARTICLE ===================== -->
+  <dialog class="editor" id="editeur">
+    <form id="articleForm" method="dialog">
+      <div class="editor__head">
+        <h2 id="editeurTitre">Nouvel article</h2>
+        <button type="button" class="x" id="fermerEditeur" aria-label="Fermer">×</button>
+      </div>
+
+      <div class="editor__body">
+        <section class="photos">
+          <h3>Photos <small>(la 1<sup>re</sup> est la photo principale)</small></h3>
+          <div class="photos__grid" id="photosGrid"></div>
+          <label class="btn btn--ghost btn--sm photos__add">
+            + Ajouter des photos
+            <input type="file" accept="image/*" multiple id="ajoutPhotos" hidden />
+          </label>
+          <input type="file" accept="image/*" id="remplacePhoto" hidden />
+        </section>
+
+        <section class="fields">
+          <label>Nom de l'article *
+            <input name="nom" required maxlength="120" />
+          </label>
+          <label>Nom en anglais <small>(facultatif)</small>
+            <input name="nom_en" maxlength="120" />
+          </label>
+          <label>Catégorie *
+            <select name="categorie" required>
+              <option value="Femmes">Femmes</option>
+              <option value="Hommes">Hommes</option>
+              <option value="Enfants">Enfants</option>
+            </select>
+          </label>
+          <div class="row">
+            <label>Prix (FCFA)
+              <input name="prix" type="number" min="0" step="1" inputmode="numeric" placeholder="vide = Sur commande" />
+            </label>
+            <label>Stock
+              <input name="stock" type="number" min="0" step="1" inputmode="numeric" placeholder="0 = Épuisé" />
+            </label>
+          </div>
+          <label>Couleurs <small>(séparées par des virgules)</small>
+            <input name="couleurs" placeholder="ex : Rouge, Bleu marine, Beige" />
+          </label>
+          <label class="check"><input type="checkbox" name="en_vente" checked /> En vente (visible sur le site)</label>
+          <label class="check"><input type="checkbox" name="nouveaute" /> Afficher dans « Nouveautés » (accueil)</label>
+        </section>
+      </div>
+
+      <div class="editor__foot">
+        <p class="msg" id="editeurMsg"></p>
+        <button type="button" class="btn btn--ghost" id="annulerBtn">Annuler</button>
+        <button type="submit" class="btn btn--gold" id="enregistrerBtn">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===================== GESTION DES ADMINS ===================== -->
+  <dialog class="editor editor--small" id="adminsDialog">
+    <div class="editor__head">
+      <h2>Comptes admin</h2>
+      <button type="button" class="x" id="fermerAdmins" aria-label="Fermer">×</button>
+    </div>
+    <div class="admins">
+      <div class="admins__list" id="adminsListe"></div>
+      <form class="admins__add" id="ajoutAdminForm">
+        <p class="hint">Pour ajouter un admin : la personne crée d'abord son compte sur cette page
+          (« Créer un compte »), puis tu écris son nom d'utilisateur ici.</p>
+        <div class="admins__row">
+          <input name="email" type="text" required placeholder="email ou nom d'utilisateur" autocapitalize="characters" spellcheck="false" />
+          <button type="submit" class="btn btn--gold btn--sm">Ajouter</button>
+        </div>
+        <p class="msg" id="adminsMsg"></p>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/db-config.js?v=3"></script>
+  <script src="js/admin.js?v=4"></script>
+</body>
+</html>

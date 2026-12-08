@@ -20,22 +20,29 @@ et permet de **commander directement via WhatsApp**.
 
 ```
 .
-├── index.html          Page principale
-├── css/style.css       Styles
-├── js/script.js        Catalogue + liens WhatsApp/Instagram (à configurer)
-└── assets/logo.jpeg    Logo Fatouro
+├── index.html · femmes.html · hommes.html · enfants.html   Pages du site
+├── admin.html          Espace admin (articles, photos, commandes, admins)
+├── compte.html         Compte client facultatif (profil + historique des commandes)
+├── css/style.css       Styles du site       ·  css/admin.css  Styles de l'admin
+├── js/script.js        Site : catalogue, fiches, paiement, liens WhatsApp/Instagram
+├── js/admin.js         Admin : articles, photos, commandes, admins
+├── js/compte.js        Compte client : inscription, connexion, profil, commandes
+├── js/db-config.js     Connexion à la base de données (Supabase)
+├── supabase/schema.sql Création de la base (tables, sécurité, stockage photos)
+└── assets/             Logo, logos de paiement
 ```
+
+## 🛍️ Articles & espace admin
+
+Les articles sont stockés dans une base de données **Supabase** et gérés depuis
+**`admin.html`** avec un compte admin (ajout, modification, suppression, photos, suivi des commandes).
+Les clients peuvent **s'ils le veulent** créer un compte (`compte.html`) ; l'achat reste possible sans compte.
+👉 Mise en place pas à pas : **[GUIDE-ADMIN.md](GUIDE-ADMIN.md)**.
 
 ## ⚙️ Personnalisation
 
-Tout se règle dans **`js/script.js`** :
-
-1. **Numéro WhatsApp** — dans l'objet `CONFIG`, remplacez `221770000000`
-   par votre numéro au format international, sans `+` ni espaces
-   (ex. Sénégal : `221771234567`).
-2. **Instagram** — remplacez `fatouro` par votre identifiant réel (sans `@`).
-3. **Catalogue** — modifiez le tableau `PRODUITS` (nom, catégorie, prix, image).
-   Laissez `image: ""` pour afficher l'initiale « F » stylisée.
+Dans **`js/script.js`** (objet `CONFIG`) : numéro **WhatsApp**, **Instagram**, **TikTok**,
+paiement (voir [GUIDE-PAIEMENT.md](GUIDE-PAIEMENT.md)).
 
 ## ▶️ Lancer en local
 
@@ -58,5 +65,5 @@ python -m http.server 8000
 
 - [ ] Numéro WhatsApp réel
 - [ ] Identifiant Instagram réel
-- [ ] Photos des modèles (remplacer les visuels de démonstration)
+- [ ] Brancher la base de données et créer le compte admin (GUIDE-ADMIN.md)
 - [ ] Adresse précise / horaires de la boutique

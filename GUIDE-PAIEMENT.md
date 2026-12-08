@@ -1,63 +1,32 @@
-# 💳 Activer le paiement & les reçus par email
+# 💳 Le paiement sur le site Fatouro
 
-Le site a déjà : un bouton **Payer** → **formulaire client** (prénom, nom, email, téléphone)
-→ choix **Wave / Orange Money** → **reçu par email** au client + copie à la maman.
+## Comment ça se passe pour le client
+1. Il ouvre un article → **Payer** → remplit ses informations (prénom, nom, email, téléphone).
+   *S'il a un compte client, c'est déjà rempli.*
+2. Il choisit **Wave** ou **Orange Money** et paie.
+3. Il clique **« J'ai payé — envoyer ma capture sur WhatsApp »** : WhatsApp s'ouvre vers le numéro
+   de la boutique avec un message déjà écrit (article, couleur, prix, nom, téléphone).
+   Il joint la **capture d'écran de son paiement** et envoie.
 
-Il reste à coller quelques identifiants dans `js/script.js` (objet `CONFIG`).
+## Ce que fait la boutique
+1. La commande apparaît dans **l'espace admin → onglet Commandes**, statut **En attente**.
+2. Tu reçois la capture sur WhatsApp → tu **vérifies dans ton appli Wave / Orange Money** que l'argent est arrivé.
+3. Tu passes la commande en **Payée**, puis **Livrée** une fois livrée (ou **Annulée**).
+   Le client qui a un compte voit le statut changer dans *Mon compte*.
 
----
-
-## 1. Les reçus par email — avec le compte Google de la boutique
-
-On utilise **Google Apps Script** : pas de service tiers, envoi via **le Gmail de la boutique**,
-et possibilité de **journaliser** les commandes dans un Google Sheet.
-
-1. Va sur **[script.google.com](https://script.google.com)** → **Nouveau projet**.
-2. Efface le code par défaut, puis **copie-colle tout le contenu** du fichier
-   **`google-apps-script.gs`** (dans le projet).
-3. En haut du script, remplace `email-de-la-maman@gmail.com` par le **vrai email de la maman**.
-   *(Facultatif : pour journaliser les ventes, mets l'ID d'un Google Sheet dans `LOG_SHEET_ID`.)*
-4. Clique **Enregistrer** 💾.
-5. Clique **Déployer** (en haut à droite) → **Nouveau déploiement**.
-6. Type : **Application Web**. Réglages :
-   - *Exécuter en tant que* : **Moi**
-   - *Qui a accès* : **Tout le monde**
-7. Clique **Déployer** → **Autoriser l'accès** (choisis ton compte Google, accepte les permissions).
-8. Copie l'**URL de l'application Web** (finit par `/exec`).
-9. Colle-la dans `js/script.js` :
-   ```js
-   appsScriptUrl: "https://script.google.com/macros/s/XXXXX/exec",
-   ```
-
-✅ C'est tout — les reçus partent depuis ton Gmail.
-
-> ℹ️ Limite Gmail gratuit : ~100 emails/jour (largement suffisant).
+> La vérification du paiement est **manuelle** : aucun email automatique n'est envoyé.
 
 ---
 
-## 2. Le paiement Wave & Orange Money
-
-Dans `js/script.js`, objet `CONFIG.paiement` :
+## Réglages (dans `js/script.js`, objet `CONFIG`)
 ```js
+whatsapp: "221784490303",        // numéro qui reçoit les captures
 paiement: {
   wave:   { lien: "https://pay.wave.com/m/XXXXXXXX/c/sn/" },
   orange: { code: "391XXXX", numero: "78 449 03 03" },
 },
 ```
-- **Wave** : lien de paiement depuis l'appli **Wave Business** (section « Lien de paiement »).
+- **Wave** : lien de paiement de l'appli **Wave Business** (section « Lien de paiement »).
   Le montant de l'article est ajouté automatiquement.
-- **Orange Money** : ton **code marchand** + le numéro. Le client paie puis confirme sur WhatsApp.
-
----
-
-## ⚠️ Important (à savoir)
-- Le reçu email = **commande passée / paiement annoncé**. Il ne **prouve pas** que l'argent est arrivé.
-- La maman **vérifie le paiement réel** dans son appli **Wave / Orange Money marchand**, et recoupe
-  avec l'email reçu (qui dit **qui** a commandé **quoi**).
-- Pour un reçu **100 % vérifié automatiquement**, il faudrait un agrégateur (CinetPay) + un petit serveur.
-
----
-
-## ✅ Une fois les identifiants collés
-- Le client remplit le formulaire → choisit Wave ou Orange Money → reçoit son **reçu par email**.
-- La maman reçoit une **copie de chaque commande** dans sa boîte mail (qui + quoi + montant + paiement).
+- **Orange Money** : ton **code marchand** + le numéro. Tant que `code` est vide,
+  le site affiche « Paiement Orange Money bientôt disponible ».

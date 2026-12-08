@@ -95,6 +95,12 @@ a { color: inherit; text-decoration: none; }
   transition: background .25s, color .25s;
 }
 .lang-btn:hover { background: var(--gold); color: #10100e; }
+.account-btn {
+  display: inline-flex; align-items: center; gap: 8px; color: var(--muted);
+  font-size: 12px; letter-spacing: .16em; text-transform: uppercase; transition: color .25s;
+}
+.account-btn:hover { color: var(--cream); }
+.account-btn svg { width: 20px; height: 20px; flex: none; }
 .nav__cta {
   background: var(--gold); color: #10100e !important; font-size: 13px; letter-spacing: .2em; font-weight: 500;
   padding: 14px 30px; border-radius: 6px; transition: background .25s, transform .25s var(--ease);
@@ -366,6 +372,10 @@ a { color: inherit; text-decoration: none; }
 .checkout input::placeholder { color: var(--muted-2); }
 .checkout input:focus { outline: none; border-color: var(--gold); }
 .checkout .btn { justify-content: center; margin-top: 4px; }
+.checkout__account { font-size: 13px; color: var(--muted); }
+.checkout__account:empty { display: none; }
+.checkout__account a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
+.checkout__account strong { color: var(--cream); font-weight: 400; }
 
 @media (max-width: 720px) {
   .modal__box { grid-template-columns: 1fr; }
@@ -426,4 +436,61 @@ a { color: inherit; text-decoration: none; }
   .product-grid { grid-template-columns: 1fr; }
   .ig-grid { grid-template-columns: repeat(2, 1fr); }
   .lang-btn { display: none; }
+  .account-btn span { display: none; }
 }
+
+/* ===================================================================
+   OUTILS ADMIN SUR LE SITE (visibles uniquement par un admin connecté)
+=================================================================== */
+.admin-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap;
+  padding: 8px 22px; background: var(--gold); color: #10100e; font-size: 13px; position: relative; z-index: 70;
+}
+.admin-bar__who strong { font-weight: 500; }
+.admin-bar__links { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; }
+.admin-bar__links a { color: #10100e; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(16,16,14,.35); }
+.admin-bar__links a:hover, .admin-bar__links a.is-here { text-decoration-color: #10100e; font-weight: 500; }
+.admin-bar__sep { width: 1px; height: 14px; background: rgba(16,16,14,.3); }
+.admin-bar__right { display: flex; gap: 8px; }
+.admin-bar__btn {
+  font-family: var(--sans); font-size: 12px; font-weight: 500; letter-spacing: .04em; cursor: pointer;
+  background: #10100e; color: var(--gold-2); border: 1px solid #10100e; border-radius: 5px; padding: 7px 12px;
+}
+.admin-bar__btn--ghost { background: transparent; color: #10100e; }
+
+.img-edit {
+  position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: rgba(14,14,14,.45); outline: 2px dashed var(--gold); outline-offset: -8px; cursor: default;
+}
+.img-edit__label { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--cream); background: rgba(0,0,0,.6); padding: 4px 10px; border-radius: 4px; }
+.img-edit button {
+  font-family: var(--sans); font-size: 13px; font-weight: 500; cursor: pointer; border-radius: 6px; padding: 10px 18px;
+  background: var(--gold); color: #10100e; border: 0;
+}
+.img-edit button[data-a="origine"] { background: rgba(0,0,0,.7); color: var(--cream); border: 1px solid rgba(244,239,230,.4); }
+.img-edit.is-busy { pointer-events: none; }
+.img-edit.is-busy button { opacity: .5; }
+.img-edit.is-busy::after { content: "Envoi en cours…"; color: var(--cream); font-size: 13px; }
+/* En mode édition, on fige les animations de survol des cartes */
+.admin-editing .cat-card:hover .cat-card__img { transform: none; }
+
+.admin-toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 200;
+  background: var(--cream); color: #10100e; padding: 12px 20px; border-radius: 8px; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4);
+}
+.admin-toast[hidden] { display: none; }
+.admin-toast--err { background: #c0392b; color: #fff; }
+
+/* Outils admin sur les pages collections */
+.admin-add {
+  display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin: 0 0 28px;
+  padding: 16px 18px; border: 1px dashed var(--gold); border-radius: 8px; font-size: 13px; color: var(--muted);
+}
+.admin-add a:not(.btn) { color: var(--gold); text-decoration: underline; }
+.admin-card { display: flex; gap: 8px; margin-top: 12px; }
+.admin-card a, .admin-card button {
+  flex: 1; text-align: center; font-family: var(--sans); font-size: 12px; font-weight: 500; cursor: pointer;
+  padding: 8px 10px; border-radius: 5px; border: 1px solid var(--gold); background: transparent; color: var(--gold);
+}
+.admin-card a { background: var(--gold); color: #10100e; }
+.admin-card button { border-color: rgba(201,139,106,.6); color: #c98b6a; }

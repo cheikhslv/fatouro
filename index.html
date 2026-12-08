@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=4" />
+  <link rel="stylesheet" href="css/style.css?v=7" />
 </head>
 <body>
 
@@ -34,6 +34,10 @@
         <li class="nav__mobile-cta"><a href="#contact" class="nav__cta" data-fr="Commander" data-en="Order">Commander</a></li>
       </ul>
       <div class="nav__actions">
+        <a href="compte.html" class="account-btn" id="accountLink" aria-label="Mon compte">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+          <span id="accountLabel" data-fr="Compte" data-en="Account">Compte</span>
+        </a>
         <button id="langToggle" class="lang-btn">EN</button>
         <a href="#contact" class="nav__cta" data-fr="Commander" data-en="Order">Commander</a>
       </div>
@@ -42,7 +46,7 @@
 
   <!-- ===================== HERO ===================== -->
   <section class="hero">
-    <img class="hero__img" src="https://images.unsplash.com/photo-1654868631247-a669007d88db?auto=format&fit=crop&w=1700&q=75" alt="Campagne Fatouro" />
+    <img data-img="accueil-banniere" data-img-label="Bannière d'accueil" class="hero__img" src="https://images.unsplash.com/photo-1654868631247-a669007d88db?auto=format&fit=crop&w=1700&q=75" alt="Campagne Fatouro" />
     <div class="hero__overlay"></div>
     <div class="container hero__inner">
       <p class="hero__overline" data-fr="Prêt-à-porter · Dakar" data-en="Ready-to-wear · Dakar">Prêt-à-porter · Dakar</p>
@@ -68,7 +72,7 @@
 
       <div class="cat-grid">
         <a href="femmes.html" class="cat-card" data-reveal style="--i:0">
-          <img class="cat-card__img" src="https://images.unsplash.com/photo-1654868631247-a669007d88db?auto=format&fit=crop&w=800&q=75" alt="Collection Femmes" />
+          <img data-img="accueil-femmes" data-img-label="Carte Femmes" class="cat-card__img" src="https://images.unsplash.com/photo-1654868631247-a669007d88db?auto=format&fit=crop&w=800&q=75" alt="Collection Femmes" />
           <div class="cat-card__overlay"></div>
           <div class="cat-card__label">
             <h3 data-fr="Femmes" data-en="Women">Femmes</h3>
@@ -76,7 +80,7 @@
           </div>
         </a>
         <a href="hommes.html" class="cat-card" data-reveal style="--i:1">
-          <img class="cat-card__img" src="https://images.unsplash.com/photo-1560412519-97f275053acb?auto=format&fit=crop&w=800&q=75" alt="Collection Hommes" />
+          <img data-img="accueil-hommes" data-img-label="Carte Hommes" class="cat-card__img" src="https://images.unsplash.com/photo-1560412519-97f275053acb?auto=format&fit=crop&w=800&q=75" alt="Collection Hommes" />
           <div class="cat-card__overlay"></div>
           <div class="cat-card__label">
             <h3 data-fr="Hommes" data-en="Men">Hommes</h3>
@@ -84,7 +88,7 @@
           </div>
         </a>
         <a href="enfants.html" class="cat-card" data-reveal style="--i:2">
-          <img class="cat-card__img" src="https://images.unsplash.com/photo-1656278345212-eaab963126bc?auto=format&fit=crop&w=800&q=75" alt="Collection Enfants" />
+          <img data-img="accueil-enfants" data-img-label="Carte Enfants" class="cat-card__img" src="https://images.unsplash.com/photo-1656278345212-eaab963126bc?auto=format&fit=crop&w=800&q=75" alt="Collection Enfants" />
           <div class="cat-card__overlay"></div>
           <div class="cat-card__label">
             <h3 data-fr="Enfants" data-en="Children">Enfants</h3>
@@ -99,7 +103,7 @@
   <section class="story">
     <div class="container story__grid">
       <div class="story__media" data-reveal>
-        <img src="https://images.unsplash.com/photo-1629299342971-6ee572a039b5?auto=format&fit=crop&w=900&q=75" alt="L'atelier Fatouro" />
+        <img data-img="accueil-maison" data-img-label="Photo « La maison »" src="https://images.unsplash.com/photo-1629299342971-6ee572a039b5?auto=format&fit=crop&w=900&q=75" alt="L'atelier Fatouro" />
       </div>
       <div class="story__body" data-reveal>
         <p class="eyebrow eyebrow--dark" data-fr="La maison" data-en="The house">La maison</p>
@@ -118,28 +122,7 @@
         <p class="eyebrow" data-fr="Nouveautés" data-en="New arrivals">Nouveautés</p>
         <h2 data-fr="Les dernières pièces" data-en="The latest pieces">Les dernières pièces</h2>
       </div>
-      <div class="product-grid" id="nouveautesGrid">
-        <a href="femmes.html" class="product" data-reveal style="--i:0">
-          <div class="product__frame"><img src="https://images.unsplash.com/photo-1654868631247-a669007d88db?auto=format&fit=crop&w=600&q=75" alt="Boubou brodé" /></div>
-          <h4 class="product__name" data-fr="Boubou brodé" data-en="Embroidered boubou">Boubou brodé</h4>
-          <p class="product__meta" data-fr="Sur commande" data-en="Made to order">Sur commande</p>
-        </a>
-        <a href="femmes.html" class="product" data-reveal style="--i:1">
-          <div class="product__frame"><img src="https://images.unsplash.com/photo-1629299342971-6ee572a039b5?auto=format&fit=crop&w=600&q=75" alt="Ensemble wax" /></div>
-          <h4 class="product__name" data-fr="Ensemble wax" data-en="Wax set">Ensemble wax</h4>
-          <p class="product__meta" data-fr="Sur commande" data-en="Made to order">Sur commande</p>
-        </a>
-        <a href="hommes.html" class="product" data-reveal style="--i:2">
-          <div class="product__frame"><img src="https://images.unsplash.com/photo-1560412519-97f275053acb?auto=format&fit=crop&w=600&q=75" alt="Caftan en lin" /></div>
-          <h4 class="product__name" data-fr="Caftan en lin" data-en="Linen kaftan">Caftan en lin</h4>
-          <p class="product__meta" data-fr="Sur commande" data-en="Made to order">Sur commande</p>
-        </a>
-        <a href="enfants.html" class="product" data-reveal style="--i:3">
-          <div class="product__frame"><img src="https://images.unsplash.com/photo-1656278345212-eaab963126bc?auto=format&fit=crop&w=600&q=75" alt="Tenue enfant" /></div>
-          <h4 class="product__name" data-fr="Tenue enfant" data-en="Children's outfit">Tenue enfant</h4>
-          <p class="product__meta" data-fr="Sur commande" data-en="Made to order">Sur commande</p>
-        </a>
-      </div>
+      <div class="product-grid" id="nouveautesGrid"></div>
     </div>
   </section>
 
@@ -179,7 +162,7 @@
         </div>
       </div>
       <div class="contact__media" data-reveal>
-        <img src="https://images.unsplash.com/photo-1560412519-97f275053acb?auto=format&fit=crop&w=900&q=75" alt="Boutique Fatouro" />
+        <img data-img="accueil-contact" data-img-label="Photo contact" src="https://images.unsplash.com/photo-1560412519-97f275053acb?auto=format&fit=crop&w=900&q=75" alt="Boutique Fatouro" />
       </div>
     </div>
   </section>
@@ -221,6 +204,9 @@
     <svg viewBox="0 0 32 32" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M16 .5C7.4.5.5 7.4.5 16c0 2.8.7 5.4 2.1 7.8L.4 31.6l8-2.1c2.3 1.2 4.9 1.9 7.6 1.9 8.6 0 15.5-6.9 15.5-15.5S24.6.5 16 .5zm0 28.2c-2.4 0-4.7-.6-6.7-1.8l-.5-.3-4.7 1.2 1.3-4.6-.3-.5a12.6 12.6 0 01-1.9-6.7C2.5 8.5 8.5 2.5 16 2.5S29.5 8.5 29.5 16 23.5 28.7 16 28.7zm7.3-9.5c-.4-.2-2.4-1.2-2.7-1.3-.4-.1-.6-.2-.9.2-.3.4-1 1.3-1.2 1.5-.2.2-.4.3-.8.1-.4-.2-1.7-.6-3.2-2-1.2-1.1-2-2.4-2.2-2.8-.2-.4 0-.6.2-.8l.6-.7c.2-.2.3-.4.4-.6.1-.2 0-.5 0-.7-.1-.2-.9-2.2-1.3-3-.3-.8-.6-.7-.9-.7h-.7c-.2 0-.6.1-1 .5s-1.4 1.4-1.4 3.4 1.4 3.9 1.6 4.2c.2.3 2.8 4.3 6.8 6 .9.4 1.7.6 2.2.8.9.3 1.8.3 2.4.2.7-.1 2.4-1 2.7-1.9.3-.9.3-1.7.2-1.9-.1-.2-.3-.3-.7-.5z"/></svg>
   </a>
 
-  <script src="js/script.js?v=9"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/db-config.js?v=3"></script>
+  <script src="js/script.js?v=14"></script>
+  <script src="js/admin-site.js?v=2"></script>
 </body>
 </html>

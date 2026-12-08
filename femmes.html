@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=4" />
+  <link rel="stylesheet" href="css/style.css?v=7" />
 </head>
 <body>
 
@@ -30,6 +30,10 @@
         <li class="nav__mobile-cta"><a href="#contact" class="nav__cta" data-fr="Commander" data-en="Order">Commander</a></li>
       </ul>
       <div class="nav__actions">
+        <a href="compte.html" class="account-btn" id="accountLink" aria-label="Mon compte">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+          <span id="accountLabel" data-fr="Compte" data-en="Account">Compte</span>
+        </a>
         <button id="langToggle" class="lang-btn">EN</button>
         <a href="#contact" class="nav__cta" data-fr="Commander" data-en="Order">Commander</a>
       </div>
@@ -38,7 +42,7 @@
 
   <!-- ===================== HERO ===================== -->
   <section class="page-hero">
-    <img class="page-hero__img" src="https://images.unsplash.com/photo-1654868631247-a669007d88db?auto=format&fit=crop&w=1700&q=75" alt="Collection Femmes" />
+    <img data-img="femmes-banniere" data-img-label="Bannière Femmes" class="page-hero__img" src="https://images.unsplash.com/photo-1654868631247-a669007d88db?auto=format&fit=crop&w=1700&q=75" alt="Collection Femmes" />
     <div class="page-hero__overlay"></div>
     <div class="container page-hero__inner">
       <p class="breadcrumb"><a href="index.html" data-fr="Accueil" data-en="Home">Accueil</a> · <span data-fr="Femmes" data-en="Women">Femmes</span></p>
@@ -95,7 +99,7 @@
         </div>
       </div>
       <div class="contact__media" data-reveal>
-        <img src="https://images.unsplash.com/photo-1629299342971-6ee572a039b5?auto=format&fit=crop&w=900&q=75" alt="Fatouro" />
+        <img data-img="femmes-contact" data-img-label="Photo contact" src="https://images.unsplash.com/photo-1629299342971-6ee572a039b5?auto=format&fit=crop&w=900&q=75" alt="Fatouro" />
       </div>
     </div>
   </section>
@@ -137,6 +141,9 @@
     <svg viewBox="0 0 32 32" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M16 .5C7.4.5.5 7.4.5 16c0 2.8.7 5.4 2.1 7.8L.4 31.6l8-2.1c2.3 1.2 4.9 1.9 7.6 1.9 8.6 0 15.5-6.9 15.5-15.5S24.6.5 16 .5zm0 28.2c-2.4 0-4.7-.6-6.7-1.8l-.5-.3-4.7 1.2 1.3-4.6-.3-.5a12.6 12.6 0 01-1.9-6.7C2.5 8.5 8.5 2.5 16 2.5S29.5 8.5 29.5 16 23.5 28.7 16 28.7zm7.3-9.5c-.4-.2-2.4-1.2-2.7-1.3-.4-.1-.6-.2-.9.2-.3.4-1 1.3-1.2 1.5-.2.2-.4.3-.8.1-.4-.2-1.7-.6-3.2-2-1.2-1.1-2-2.4-2.2-2.8-.2-.4 0-.6.2-.8l.6-.7c.2-.2.3-.4.4-.6.1-.2 0-.5 0-.7-.1-.2-.9-2.2-1.3-3-.3-.8-.6-.7-.9-.7h-.7c-.2 0-.6.1-1 .5s-1.4 1.4-1.4 3.4 1.4 3.9 1.6 4.2c.2.3 2.8 4.3 6.8 6 .9.4 1.7.6 2.2.8.9.3 1.8.3 2.4.2.7-.1 2.4-1 2.7-1.9.3-.9.3-1.7.2-1.9-.1-.2-.3-.3-.7-.5z"/></svg>
   </a>
 
-  <script src="js/script.js?v=9"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/db-config.js?v=3"></script>
+  <script src="js/script.js?v=14"></script>
+  <script src="js/admin-site.js?v=2"></script>
 </body>
 </html>

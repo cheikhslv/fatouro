@@ -12,25 +12,6 @@ const CONFIG = {
   instagram: "fatouro_the_brand",
   // Identifiant TikTok (sans @)
   tiktok: "fatourobrand",
-  // --- MODE 1 : un lien CSV publié par catégorie (actif) ---
-  // (Fichier → Publier sur le web → CSV, un lien par onglet)
-  sheetCsvByCategory: {
-    Femmes: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSrRcMpw7UCenhkMys2BAWZB7tab_Dc-r7jwFrUc_SUdaayKKbSZ7AddN6e5aG1LDLhY58BJ8TFD54a/pub?gid=109925606&single=true&output=csv",
-    Hommes:  "https://docs.google.com/spreadsheets/d/e/2PACX-1vSrRcMpw7UCenhkMys2BAWZB7tab_Dc-r7jwFrUc_SUdaayKKbSZ7AddN6e5aG1LDLhY58BJ8TFD54a/pub?gid=1428091129&single=true&output=csv",
-    Enfants: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSrRcMpw7UCenhkMys2BAWZB7tab_Dc-r7jwFrUc_SUdaayKKbSZ7AddN6e5aG1LDLhY58BJ8TFD54a/pub?gid=877697971&single=true&output=csv",
-  },
-
-  // --- MODE 2 : lecture par nom d'onglet (si sheetId rempli) ---
-  sheetId: "",
-  sheetTabs: ["Femmes", "Hommes", "Enfants"],
-
-  // --- MODE 3 : un seul tableur (si les deux ci-dessus sont vides) ---
-  sheetCsvUrl: "",
-
-  // --- EMAIL (reçu de commande via le compte Google de la boutique) ---
-  // Colle ici l'URL de l'application web Google Apps Script (voir GUIDE-PAIEMENT.md).
-  appsScriptUrl: "https://script.google.com/macros/s/AKfycbz7e-kjTwkBVfY1w9V7sN3ym4499xooFA4RbKlmQrBlq6iU_cCfOYzrhFEIkocuBDx0/exec",
-
   // --- PAIEMENT (Wave / Orange Money) ---
   // Remplis ces valeurs quand tu les auras : les boutons s'activeront tout seuls.
   paiement: {
@@ -46,29 +27,37 @@ const CONFIG = {
   },
 };
 
-/* -------------------------------------------------------------------
- * 2. ARTICLES DE SECOURS — utilisés tant que le tableur n'est pas branché
- *    (sur les pages collections). image: "" => initiale « F ».
- * ----------------------------------------------------------------- */
-const PRODUITS = [
-  { nom: "Boubou brodé",        en: "Embroidered boubou", categorie: "Femmes",  prix: "", stock: "", image: "" },
-  { nom: "Ensemble wax",        en: "Wax set",            categorie: "Femmes",  prix: "", stock: "", image: "" },
-  { nom: "Robe de cérémonie",   en: "Ceremony dress",     categorie: "Femmes",  prix: "", stock: "", image: "" },
-  { nom: "Tailleur élégant",    en: "Elegant suit",       categorie: "Femmes",  prix: "", stock: "", image: "" },
-  { nom: "Caftan en lin",       en: "Linen kaftan",       categorie: "Femmes",  prix: "", stock: "", image: "" },
-  { nom: "Robe wax moderne",    en: "Modern wax dress",   categorie: "Femmes",  prix: "", stock: "", image: "" },
-  { nom: "Chemise africaine",   en: "African shirt",      categorie: "Hommes",  prix: "", stock: "", image: "" },
-  { nom: "Caftan élégant",      en: "Elegant kaftan",     categorie: "Hommes",  prix: "", stock: "", image: "" },
-  { nom: "Boubou homme",        en: "Men's boubou",       categorie: "Hommes",  prix: "", stock: "", image: "" },
-  { nom: "Ensemble brodé",      en: "Embroidered set",    categorie: "Hommes",  prix: "", stock: "", image: "" },
-  { nom: "Veste wax",           en: "Wax jacket",         categorie: "Hommes",  prix: "", stock: "", image: "" },
-  { nom: "Tenue enfant",        en: "Children's outfit",  categorie: "Enfants", prix: "", stock: "", image: "" },
-  { nom: "Ensemble enfant wax", en: "Kids wax set",       categorie: "Enfants", prix: "", stock: "", image: "" },
-  { nom: "Robe fillette",       en: "Girl's dress",       categorie: "Enfants", prix: "", stock: "", image: "" },
-  { nom: "Boubou garçon",       en: "Boy's boubou",       categorie: "Enfants", prix: "", stock: "", image: "" },
-];
+let ARTICLES = []; // rempli depuis la base de données
+let CLIENT = null;  // { user, profil } si un client est connecté (facultatif)
 
-let ARTICLES = null; // rempli depuis le tableur si disponible
+const echapper = (s) =>
+  String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// Récupère le client connecté (s'il y en a un) et met à jour le bouton « Compte ».
+async function chargerClient() {
+  const sb = typeof getSupabase === "function" ? getSupabase() : null;
+  if (!sb) return null;
+  try {
+    const { data } = await sb.auth.getSession();
+    const user = data.session && data.session.user;
+    if (!user) return null;
+    const { data: profil } = await sb.from("clients").select("*").eq("id", user.id).maybeSingle();
+    return { user, profil: profil || null };
+  } catch (e) {
+    return null;
+  }
+}
+
+function majBoutonCompte() {
+  const label = document.getElementById("accountLabel");
+  if (!label) return;
+  if (CLIENT) {
+    const prenom = (CLIENT.profil && CLIENT.profil.prenom) || "";
+    label.removeAttribute("data-fr");
+    label.removeAttribute("data-en");
+    label.textContent = prenom || (LANG === "en" ? "My account" : "Mon compte");
+  }
+}
 let LANG = "fr";
 
 /* -------------------------------------------------------------------
@@ -88,11 +77,6 @@ function categorieNormale(cat) {
   if (c.startsWith("homme")) return "Hommes";
   if (c.startsWith("enfant")) return "Enfants";
   return cat || "";
-}
-
-function estEnVente(p) {
-  const v = norm(p.envente !== undefined ? p.envente : "");
-  return !(v === "non" || v === "no" || v === "0" || v === "false");
 }
 
 function estEpuise(p) {
@@ -135,114 +119,58 @@ function appliquerLiens() {
 }
 
 /* -------------------------------------------------------------------
- * 5. Lecture du tableur Google (CSV publié)
+ * 5. Lecture des articles depuis la base de données (Supabase)
  * ----------------------------------------------------------------- */
-const ENTETES = {
-  nom: "nom", name: "nom",
-  categorie: "categorie", category: "categorie",
-  prix: "prix", price: "prix",
-  stock: "stock",
-  photo: "image", image: "image", url: "image",
-  envente: "envente", disponible: "envente", available: "envente",
-  nomen: "en", nameen: "en",
-  nouveaute: "nouveaute", nouveautes: "nouveaute", new: "nouveaute",
-  couleur: "couleurs", couleurs: "couleurs",
-  color: "couleurs", colors: "couleurs", colour: "couleurs", colours: "couleurs",
-};
-
-function parseCSV(text) {
-  const rows = [];
-  let row = [], field = "", inQ = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (inQ) {
-      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else inQ = false; }
-      else field += c;
-    } else if (c === '"') inQ = true;
-    else if (c === ",") { row.push(field); field = ""; }
-    else if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
-    else if (c !== "\r") field += c;
-  }
-  if (field.length || row.length) { row.push(field); rows.push(row); }
-  return rows;
+// Convertit une ligne de la base au format utilisé par les cartes produit.
+function depuisBase(r) {
+  return {
+    id: r.id,
+    nom: r.nom || "",
+    en: r.nom_en || "",
+    categorie: categorieNormale(r.categorie),
+    prix: r.prix == null ? "" : String(r.prix),
+    stock: r.stock == null ? "" : String(r.stock),
+    images: (r.photos || []).map(urlPhoto).filter(Boolean),
+    couleurs: (r.couleurs || []).join(", "),
+    nouveaute: !!r.nouveaute,
+  };
 }
 
-// Ordre des colonnes par défaut si l'onglet n'a PAS de ligne de titres.
-const COLONNES_DEFAUT = ["nom", "categorie", "prix", "stock", "image", "envente", "en", "nouveaute", "couleurs"];
-
-// Transforme les lignes CSV en articles. categorieParDefaut = nom de l'onglet (mode multi-onglets).
-function lignesVersArticles(texteCsv, categorieParDefaut) {
-  const rows = parseCSV(texteCsv).filter((r) => r.some((c) => c.trim() !== ""));
-  if (!rows.length) return [];
-
-  // Détecte une ligne de titres (contient « Nom »). Sinon, on suppose l'ordre par défaut.
-  const entetes = rows[0].map((h) => norm(h).replace(/[^a-z]/g, ""));
-  const aEntete = entetes.includes("nom");
-  const champs = aEntete ? entetes.map((h) => ENTETES[h]) : COLONNES_DEFAUT;
-  const lignes = aEntete ? rows.slice(1) : rows;
-
-  return lignes.map((r) => {
-    const o = {};
-    champs.forEach((f, idx) => { if (f) o[f] = (r[idx] || "").trim(); });
-    o.categorie = categorieNormale(o.categorie || categorieParDefaut || "");
-    return o;
-  });
+// Images du site personnalisées par l'admin (bannières, cartes…) : remplace les images par défaut.
+async function appliquerImagesSite() {
+  if (typeof DB === "undefined" || !DB.url || !DB.anonKey) return;
+  if (!document.querySelector("[data-img]")) return;
+  try {
+    const res = await fetch(`${DB.url}/rest/v1/site_images?select=cle,chemin`, { headers: { apikey: DB.anonKey }, cache: "no-store" });
+    if (!res.ok) return;
+    (await res.json()).forEach((r) =>
+      document.querySelectorAll(`[data-img="${r.cle}"]`).forEach((img) => {
+        if (!img.dataset.imgDefaut) img.dataset.imgDefaut = img.getAttribute("src");
+        img.src = urlPhoto(r.chemin);
+      })
+    );
+  } catch (e) {
+    console.warn("Fatouro : images du site non chargées.", e);
+  }
 }
 
 async function chargerArticles() {
-  // MODE 1 : un lien CSV publié par catégorie
-  if (CONFIG.sheetCsvByCategory && Object.keys(CONFIG.sheetCsvByCategory).length) {
-    try {
-      const entrees = Object.entries(CONFIG.sheetCsvByCategory);
-      const lots = await Promise.all(
-        entrees.map(async ([cat, url]) => {
-          const res = await fetch(url, { cache: "no-store" });
-          if (!res.ok) throw new Error(`${cat} HTTP ${res.status}`);
-          return lignesVersArticles(await res.text(), cat);
-        })
-      );
-      const tout = lots.flat().filter((a) => a.nom && estEnVente(a));
-      return tout.length ? tout : null;
-    } catch (e) {
-      console.warn("Fatouro : liens CSV illisibles, articles de secours utilisés.", e);
-      return null;
-    }
+  if (typeof DB === "undefined" || !DB.url || !DB.anonKey) {
+    console.warn("Fatouro : base de données non configurée (js/db-config.js).");
+    return [];
   }
-
-  // MODE 2 : un onglet par catégorie (lecture par nom d'onglet via gviz)
-  if (CONFIG.sheetId && CONFIG.sheetTabs && CONFIG.sheetTabs.length) {
-    try {
-      const lots = await Promise.all(
-        CONFIG.sheetTabs.map(async (tab) => {
-          const url = `https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}`;
-          const res = await fetch(url, { cache: "no-store" });
-          if (!res.ok) throw new Error(`${tab} HTTP ${res.status}`);
-          return lignesVersArticles(await res.text(), tab);
-        })
-      );
-      const tout = lots.flat().filter((a) => a.nom && estEnVente(a));
-      return tout.length ? tout : null;
-    } catch (e) {
-      console.warn("Fatouro : onglets illisibles, articles de secours utilisés.", e);
-      return null;
-    }
+  try {
+    const url = `${DB.url}/rest/v1/articles?select=*&en_vente=eq.true&order=created_at.desc`;
+    const res = await fetch(url, {
+      headers: { apikey: DB.anonKey },
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return (await res.json()).map(depuisBase);
+  } catch (e) {
+    console.warn("Fatouro : impossible de charger les articles.", e);
+    return [];
   }
-
-  // MODE 2 : un seul tableur en CSV publié
-  if (CONFIG.sheetCsvUrl) {
-    try {
-      const res = await fetch(CONFIG.sheetCsvUrl, { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const articles = lignesVersArticles(await res.text());
-      const tout = articles.filter((a) => a.nom && estEnVente(a));
-      return tout.length ? tout : null;
-    } catch (e) {
-      console.warn("Fatouro : tableur illisible, articles de secours utilisés.", e);
-      return null;
-    }
-  }
-
-  return null;
 }
 
 /* -------------------------------------------------------------------
@@ -251,15 +179,12 @@ async function chargerArticles() {
 // Liste des produits affichés (pour la fiche détaillée)
 let VUE = [];
 
-// Découpe la colonne Photo en plusieurs liens (séparés par espace, virgule, ; ou retour ligne)
+// Liens des photos de l'article (la 1re = photo principale)
 function imagesDe(p) {
-  return (p.image || "")
-    .split(/[\s,;|]+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  return Array.isArray(p.images) ? p.images : [];
 }
 
-// Liste des couleurs disponibles (colonne « Couleurs » du tableur),
+// Liste des couleurs disponibles (champ « Couleurs » de l'article),
 // séparées par virgule / point-virgule / barre verticale / retour ligne.
 function couleursDe(p) {
   return (p.couleurs || "")
@@ -336,6 +261,7 @@ function carteProduit(p, i) {
 
   // Enregistre le produit pour la fiche détaillée
   const idx = VUE.push({
+    id: p.id || null,
     nom, nomEn, cat, prix, epuise,
     stock: isNaN(stockNum) ? null : stockNum,
     prixNum: prixNum ? parseInt(prixNum, 10) : null,
@@ -418,6 +344,7 @@ function creerModal() {
         </div>
         <form class="checkout" id="orderForm" hidden>
           <p class="pay__title" data-fr="Vos informations" data-en="Your details">Vos informations</p>
+          <p class="checkout__account" id="checkoutAccount"></p>
           <div class="checkout__row">
             <input name="prenom" required autocomplete="given-name" data-fr-ph="Prénom" data-en-ph="First name" placeholder="Prénom" />
             <input name="nom" required autocomplete="family-name" data-fr-ph="Nom" data-en-ph="Last name" placeholder="Nom" />
@@ -593,7 +520,7 @@ function fermerModal() {
   document.body.style.overflow = "";
 }
 
-/* ----- Paiement : formulaire -> choix Wave/Orange -> reçu email ----- */
+/* ----- Paiement : formulaire -> choix Wave/Orange -> capture envoyée sur WhatsApp ----- */
 
 // Clic sur « Payer » : on affiche le formulaire d'infos client
 function ouvrirPaiement() {
@@ -601,7 +528,28 @@ function ouvrirPaiement() {
   document.getElementById("payPanel").hidden = true;
   document.getElementById("payDetails").innerHTML = "";
   document.getElementById("orderForm").hidden = false;
+  preRemplirFormulaire();
   traduire();
+}
+
+// Compte client (facultatif) : pré-remplit le formulaire si le client est connecté.
+function preRemplirFormulaire() {
+  const f = document.getElementById("orderForm");
+  const info = document.getElementById("checkoutAccount");
+  const en = LANG === "en";
+  const c = CLIENT;
+  if (c) {
+    const prof = c.profil || {};
+    const val = { prenom: prof.prenom, nom: prof.nom, email: prof.email || c.user.email, tel: prof.telephone };
+    Object.entries(val).forEach(([k, v]) => { if (v && f[k] && !f[k].value) f[k].value = v; });
+    info.innerHTML = en
+      ? `Signed in as <strong>${echapper(prof.prenom || c.user.email)}</strong>, this order will be saved in <a href="compte.html">your account</a>.`
+      : `Connecté(e) : <strong>${echapper(prof.prenom || c.user.email)}</strong>. Cette commande sera enregistrée dans <a href="compte.html">votre compte</a>.`;
+  } else {
+    info.innerHTML = en
+      ? `No account needed. <a href="compte.html">Sign in</a> (optional) to fill this in automatically.`
+      : `Pas besoin de compte. <a href="compte.html">Se connecter</a> (facultatif) pour remplir automatiquement.`;
+  }
 }
 
 // Validation du formulaire -> choix du mode de paiement (Wave / Orange Money)
@@ -643,53 +591,88 @@ function fermerPaiement() {
   if (d) d.innerHTML = "";
 }
 
-/* ----- Envoi du reçu par email (Google Apps Script) ----- */
-function emailConfigure() {
-  return !!CONFIG.appsScriptUrl;
-}
-
-async function envoyerRecu(methode) {
-  if (!CONFIG.appsScriptUrl) return false; // pas encore configuré
+/* ----- Enregistrement de la commande (vérification du paiement : manuelle, par capture WhatsApp) ----- */
+// Enregistre la commande dans la base (avec ou sans compte client).
+async function enregistrerCommande(methode) {
+  const sb = typeof getSupabase === "function" ? getSupabase() : null;
+  if (!sb) return false;
   const b = modalEtat.buyer || {};
   const p = modalEtat.p || {};
-  const couleur = modalEtat.couleur || "";
-  const params = {
-    customer_name: `${b.prenom} ${b.nom}`.trim(),
-    customer_email: b.email,
-    customer_phone: b.tel,
-    article: (p.nom || "") + (couleur ? ` (${couleur})` : ""),
-    color: couleur,
-    category: p.cat || "",
-    price: p.prix || (p.prixNum ? p.prixNum + " FCFA" : ""),
-    payment_method: methode,
-    photo: (p.images && p.images[0]) || "",
+  const ligne = {
+    article_id: p.id || null,
+    article: p.nom || "",
+    couleur: modalEtat.couleur || null,
+    categorie: p.cat || null,
+    prix: p.prixNum || null,
+    photo: (p.images && p.images[0]) || null,
+    client_nom: `${b.prenom || ""} ${b.nom || ""}`.trim(),
+    client_email: b.email || null,
+    client_tel: b.tel || null,
+    paiement: methode,
   };
+  if (CLIENT) ligne.client_id = CLIENT.user.id;
   try {
-    await fetch(CONFIG.appsScriptUrl, {
-      method: "POST",
-      mode: "no-cors", // Apps Script ne renvoie pas d'en-tête CORS : envoi « aveugle »
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(params),
-    });
+    const { error } = await sb.from("commandes").insert(ligne);
+    if (error) { console.warn("Fatouro : commande non enregistrée.", error); return false; }
     return true;
-  } catch (err) {
-    console.warn("Fatouro : envoi du reçu échoué.", err);
+  } catch (e) {
+    console.warn("Fatouro : commande non enregistrée.", e);
     return false;
   }
 }
 
-function noteRecu(ok) {
-  if (emailConfigure()) {
-    return ok
-      ? `<p class="pay__recu">${LANG === "en" ? "✓ Your order has been sent. The shop will confirm after verifying your payment." : "✓ Votre commande a été transmise. La boutique confirmera après vérification de votre paiement."}</p>`
-      : `<p class="pay__recu pay__recu--ko">${LANG === "en" ? "Order could not be sent." : "La commande n'a pas pu être transmise."}</p>`;
-  }
-  return "";
+function noteCommande(ok) {
+  const en = LANG === "en";
+  return ok
+    ? `<p class="pay__recu">${en ? "✓ Order recorded. Don't forget to attach your payment screenshot in WhatsApp." : "✓ Commande enregistrée. N'oubliez pas de joindre la capture de votre paiement dans WhatsApp."}</p>`
+    : "";
 }
 
 function msgBientot(nom) {
   const t = LANG === "en" ? `${nom} payment coming soon.` : `Paiement ${nom} bientôt disponible.`;
   return `<div class="pay__box"><p>${t}</p></div>`;
+}
+
+// Message WhatsApp prêt à envoyer avec la capture du paiement (vérification manuelle par la boutique).
+function lienCaptureWhatsApp(methode) {
+  const p = modalEtat.p || {};
+  const b = modalEtat.buyer || {};
+  const coul = modalEtat.couleur ? ` en ${modalEtat.couleur}` : "";
+  const prix = p.prixNum ? p.prixNum.toLocaleString("fr-FR").replace(/\s/g, " ") + " FCFA" : p.prix || "";
+  const nomClient = `${b.prenom || ""} ${b.nom || ""}`.trim();
+  const lignes = [
+    `Bonjour Fatouro, j'ai payé le modèle « ${p.nom} »${coul}${prix ? " (" + prix + ")" : ""} par ${methode}.`,
+    "Voici ma capture de paiement 👇",
+    "",
+    `Nom : ${nomClient}`,
+  ];
+  if (b.tel) lignes.push(`Téléphone : ${b.tel}`);
+  return lienWhatsApp(lignes.join("\n"));
+}
+
+// Bloc « J'ai payé → envoyer la capture sur WhatsApp » (commun à Wave et Orange Money)
+function blocCapture(methode) {
+  const en = LANG === "en";
+  return `
+      <p class="pay__steps">${en
+        ? "Once paid, send us a <strong>screenshot of your payment</strong> on WhatsApp. The shop will confirm your order after checking it."
+        : "Une fois le paiement fait, envoyez-nous la <strong>capture d'écran du paiement</strong> sur WhatsApp. La boutique confirmera votre commande après vérification."}</p>
+      <a class="btn btn--gold" id="captureBtn" href="${lienCaptureWhatsApp(methode)}" target="_blank" rel="noopener">${en ? "I've paid — send my screenshot on WhatsApp" : "J'ai payé — envoyer ma capture sur WhatsApp"}</a>
+      <div id="captureNote"></div>`;
+}
+
+// Au clic : la commande est enregistrée (statut « en attente ») et WhatsApp s'ouvre.
+function activerCapture(methode) {
+  const btn = document.getElementById("captureBtn");
+  if (!btn) return;
+  let fait = false;
+  btn.addEventListener("click", async () => {
+    if (fait) return; // une seule commande, même si on clique plusieurs fois
+    fait = true;
+    const ok = await enregistrerCommande(methode);
+    const note = document.getElementById("captureNote");
+    if (note) note.innerHTML = noteCommande(ok);
+  });
 }
 
 async function payerWave() {
@@ -702,25 +685,14 @@ async function payerWave() {
   if (p && p.prixNum) url += (lien.includes("?") ? "&" : "?") + "amount=" + p.prixNum;
   window.open(url, "_blank", "noopener");
   const montant = p && p.prixNum ? p.prixNum.toLocaleString("fr-FR") + " FCFA" : (p && p.prix) || "";
-  // Le reçu n'est PAS envoyé maintenant : seulement quand la cliente confirme avoir payé.
   details.innerHTML = `
     <div class="pay__box">
       ${montant ? `<p class="pay__line">${en ? "Amount to pay" : "Montant à payer"} : <strong>${montant}</strong></p>` : ""}
-      <p class="pay__steps">${en ? "Pay in the Wave window, then confirm below." : "Payez dans la fenêtre Wave, puis confirmez ci-dessous."}</p>
+      <p class="pay__steps">${en ? "Pay in the Wave window that just opened." : "Payez dans la fenêtre Wave qui vient de s'ouvrir."}</p>
       <a class="btn btn--ghost" href="${url}" target="_blank" rel="noopener">${en ? "Reopen Wave" : "Rouvrir Wave"}</a>
-      <button type="button" class="btn btn--gold" id="waveConfirm">${en ? "I've paid — confirm" : "J'ai payé — confirmer"}</button>
+      ${blocCapture("Wave")}
     </div>`;
-  const btn = document.getElementById("waveConfirm");
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    btn.textContent = en ? "Sending…" : "Envoi du reçu…";
-    const ok = await envoyerRecu("Wave");
-    details.innerHTML = `
-      <div class="pay__box">
-        ${noteRecu(ok)}
-        <p class="pay__steps">${en ? "Thank you! The shop will contact you to confirm your order after checking the payment." : "Merci ! La boutique vous contactera pour confirmer votre commande après vérification du paiement."}</p>
-      </div>`;
-  });
+  activerCapture("Wave");
 }
 
 async function payerOrange() {
@@ -730,26 +702,15 @@ async function payerOrange() {
   if (!o.code) { details.innerHTML = msgBientot("Orange Money"); return; }
   const en = LANG === "en";
   const montant = p && p.prixNum ? p.prixNum.toLocaleString("fr-FR") + " FCFA" : p ? p.prix : "";
-  const coul = modalEtat.couleur ? " en " + modalEtat.couleur : "";
-  const waConfirm = lienWhatsApp(
-    `Bonjour Fatouro, j'ai payé le modèle « ${p.nom} »${coul}${p.prix ? " (" + p.prix + ")" : ""} par Orange Money. Voici ma preuve de paiement.`
-  );
-  // Le reçu n'est PAS envoyé maintenant : seulement quand la cliente confirme avoir payé.
   details.innerHTML = `
     <div class="pay__box">
       <p class="pay__line">${en ? "Merchant code" : "Code marchand"} : <strong>${o.code}</strong></p>
       ${o.numero ? `<p class="pay__line">${en ? "Number" : "Numéro"} : <strong>${o.numero}</strong></p>` : ""}
       ${montant ? `<p class="pay__line">${en ? "Amount" : "Montant"} : <strong>${montant}</strong></p>` : ""}
-      <p class="pay__steps">${en ? "Pay via your Orange Money app (or #144#), then confirm:" : "Payez via l'appli Orange Money (ou #144#), puis confirmez :"}</p>
-      <a class="btn btn--gold" id="orangeConfirm" href="${waConfirm}" target="_blank" rel="noopener">${en ? "I've paid — confirm on WhatsApp" : "J'ai payé — confirmer sur WhatsApp"}</a>
-      <div id="orangeRecuNote"></div>
+      <p class="pay__steps">${en ? "Pay via your Orange Money app (or #144#)." : "Payez via l'appli Orange Money (ou #144#)."}</p>
+      ${blocCapture("Orange Money")}
     </div>`;
-  // Au clic sur « J'ai payé » : on envoie le reçu (et le lien ouvre WhatsApp normalement).
-  document.getElementById("orangeConfirm").addEventListener("click", async () => {
-    const ok = await envoyerRecu("Orange Money");
-    const note = document.getElementById("orangeRecuNote");
-    if (note) note.innerHTML = noteRecu(ok);
-  });
+  activerCapture("Orange Money");
 }
 
 // Clic / clavier sur une carte produit -> ouvre la fiche
@@ -777,7 +738,7 @@ function rendreCatalogue() {
   const grid = document.getElementById("productGrid");
   if (!grid) return;
   const cat = grid.dataset.categorie;
-  const source = ARTICLES && ARTICLES.length ? ARTICLES : PRODUITS;
+  const source = ARTICLES || [];
   const liste = cat ? source.filter((p) => categorieNormale(p.categorie) === cat) : source;
 
   if (!liste.length) {
@@ -789,13 +750,18 @@ function rendreCatalogue() {
   observeReveal(grid);
 }
 
-/* Nouveautés (accueil) — uniquement si le tableur est branché ;
-   sinon on garde les cartes statiques déjà présentes dans la page. */
+/* Nouveautés (accueil) : articles cochés « Nouveauté » (sinon les 4 plus récents) */
 function rendreNouveautes() {
   const grid = document.getElementById("nouveautesGrid");
-  if (!grid || !(ARTICLES && ARTICLES.length)) return;
-  const nouv = ARTICLES.filter((p) => norm(p.nouveaute) === "oui" || norm(p.nouveaute) === "yes");
-  const liste = (nouv.length ? nouv : ARTICLES).slice(0, 4);
+  if (!grid) return;
+  const tous = ARTICLES || [];
+  if (!tous.length) {
+    grid.innerHTML = `<p class="catalogue__note" data-fr="Bientôt de nouveaux modèles." data-en="New pieces coming soon.">Bientôt de nouveaux modèles.</p>`;
+    traduire();
+    return;
+  }
+  const nouv = tous.filter((p) => p.nouveaute);
+  const liste = (nouv.length ? nouv : tous).slice(0, 4);
   grid.innerHTML = liste.map(carteProduit).join("");
   traduire();
   observeReveal(grid);
@@ -900,7 +866,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   const y = document.getElementById("year");
   if (y) y.textContent = new Date().getFullYear();
 
-  ARTICLES = await chargerArticles(); // null si pas de tableur => secours
-  rendreCatalogue();
-  rendreNouveautes();
+  chargerClient().then((c) => { CLIENT = c; majBoutonCompte(); });
+  appliquerImagesSite();
+  if (document.getElementById("productGrid") || document.getElementById("nouveautesGrid")) {
+    ARTICLES = await chargerArticles();
+    rendreCatalogue();
+    rendreNouveautes();
+  }
 });
